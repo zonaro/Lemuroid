@@ -166,6 +166,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 
     implementation(project(":retrograde-util"))
+    implementation(project(":remote-play"))
     implementation(project(":retrograde-app-shared"))
     implementation(project(":lemuroid-metadata-libretro-db"))
     implementation(project(":lemuroid-touchinput"))

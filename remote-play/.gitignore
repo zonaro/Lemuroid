@@ -1,0 +1,4 @@
+# Downloaded prebuilt static libraries from moonlight-mobile-deps (verified by SHA-256 at build time)
+/libs/
+/.cxx/
+/build/
