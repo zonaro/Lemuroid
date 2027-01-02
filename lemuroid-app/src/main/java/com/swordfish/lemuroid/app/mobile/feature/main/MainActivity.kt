@@ -72,8 +72,6 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevi
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
-import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsScreen
-import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsViewModel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionHelp
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionSync
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
@@ -165,6 +163,11 @@ class MainActivity :
 
     private val tvPage = mutableStateOf<String?>(null)
     private val homePress = mutableStateOf(0)
+    private val assistantPress = mutableStateOf(0)
+
+    private fun isAssistantIntent(intent: Intent) =
+        intent.action == Intent.ACTION_ASSIST ||
+            intent.action == Intent.ACTION_VOICE_COMMAND
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -172,6 +175,10 @@ class MainActivity :
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             setIntent(intent)
             homePress.value++
+        }
+        if (isAssistantIntent(intent)) {
+            setIntent(intent)
+            assistantPress.value++
         }
     }
 
@@ -199,6 +206,7 @@ class MainActivity :
             pending.edit().clear().apply()
         }
         if (savedInstanceState == null) tvPage.value = intent.getStringExtra("tv_page")
+        if (savedInstanceState == null && isAssistantIntent(intent)) assistantPress.value++
 
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
@@ -233,6 +241,13 @@ class MainActivity :
         val homeRequest = homePress.value
         LaunchedEffect(homeRequest) {
             if (homeRequest > 0) navController.popBackStack(MainRoute.HOME.route, false)
+        }
+        val assistantRequest = assistantPress.value
+        LaunchedEffect(assistantRequest) {
+            if (assistantRequest > 0) {
+                navController.popBackStack(MainRoute.HOME.route, false)
+                navController.navigateToRoute(MainRoute.SEARCH)
+            }
         }
         val navBackStackEntry = navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry.value?.destination
@@ -322,12 +337,6 @@ class MainActivity :
                         enabled = !mainUIState.operationInProgress,
                     )
                 }
-                androidx.compose.material3.TextButton(onClick = {
-                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java))
-                }) { androidx.compose.material3.Text("Web") }
-                androidx.compose.material3.TextButton(onClick = {
-                    startActivity(Intent(this@MainActivity, ExplorerActivity::class.java))
-                }) { androidx.compose.material3.Text("Arquivos") }
                 LemuroidActionHelp(onClick = onHelpPressed)
             }
 
@@ -405,20 +414,6 @@ class MainActivity :
                     }
                     composable(MainRoute.ANDROID) {
                         AndroidAppsScreen(navController, this@MainActivity, gamesOnly = true)
-                    }
-                    composable(MainRoute.SYSTEMS) {
-                        MetaSystemsScreen(
-                            commonActions = commonActions,
-                            navController = navController,
-                            viewModel =
-                                viewModel(
-                                    factory =
-                                        MetaSystemsViewModel.Factory(
-                                            retrogradeDb,
-                                            applicationContext,
-                                        ),
-                                ),
-                        )
                     }
                     composable(MainRoute.SYSTEM_GAMES) { entry ->
                         val metaSystemId = entry.arguments?.getString("metaSystemId")

@@ -13,11 +13,9 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VideogameAsset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,16 +89,12 @@ enum class MainRoute(
         route = "search",
         titleId = R.string.title_search,
     ),
-    SYSTEMS(
-        route = "systems/home",
-        titleId = R.string.title_systems,
-    ),
-    ANDROID("android-games", R.string.android_games, SYSTEMS),
+    ANDROID("android-games", R.string.android_games, HOME),
     APPS("apps", R.string.app_drawer),
     SYSTEM_GAMES(
         route = "systems/{metaSystemId}",
         titleId = R.string.title_games,
-        parent = SYSTEMS,
+        parent = HOME,
         listOf(navArgument("metaSystemId") { type = NavType.StringType }),
     ),
     EDIT_GAME(
@@ -162,8 +156,7 @@ enum class MainNavigationRoutes(
 ) {
     HOME(MainRoute.HOME, R.string.title_home, Icons.Filled.Home, Icons.Outlined.Home),
     FAVORITES(MainRoute.FAVORITES, R.string.favorites, Icons.Filled.Favorite, Icons.Filled.FavoriteBorder),
-    SYSTEMS(MainRoute.SYSTEMS, R.string.title_systems, Icons.Filled.VideogameAsset, Icons.Outlined.VideogameAsset),
     SEARCH(MainRoute.SEARCH, R.string.title_search, Icons.Filled.Search, Icons.Outlined.Search),
-    APPS(MainRoute.APPS, R.string.app_drawer, Icons.Filled.Apps, Icons.Filled.Apps),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+    APPS(MainRoute.APPS, R.string.app_drawer, Icons.Filled.Apps, Icons.Filled.Apps),
 }

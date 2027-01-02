@@ -78,7 +78,10 @@ data class LauncherState(
 
 private fun Context.frontend() = getSharedPreferences("frontend", Context.MODE_PRIVATE)
 
-private val choices = listOf("Jolven Default", "Artflix", "PS5", "PS3")
+private val choices = listOf("Artflix", "PS5", "PS3")
+
+private const val PREF_SYSTEMS_LAYOUT = "layoutSystems"
+private const val PREF_GAMES_LAYOUT = "layoutGames"
 
 @Composable
 fun FrontendSelector() {
@@ -88,6 +91,8 @@ fun FrontendSelector() {
     var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", "jolven"))) }
     val accents = listOf("Violeta", "Azul", "Esmeralda", "Rosa", "Sistema")
     var accent by remember { mutableStateOf(prefs.getInt("accent", 0).coerceIn(accents.indices)) }
+    var systemsLayout by remember { mutableStateOf(LauncherLayout.parse(prefs.getString(PREF_SYSTEMS_LAYOUT, null))) }
+    var gamesLayout by remember { mutableStateOf(LauncherLayout.parse(prefs.getString(PREF_GAMES_LAYOUT, null))) }
     Column {
         TextButton(onClick = {
             keep = !keep
@@ -101,14 +106,32 @@ fun FrontendSelector() {
             choice = (choice + 1) % choices.size
             prefs.edit().putInt("theme", choice).apply()
         }) { Text("Interface • " + choices[choice]) }
-        if (choice != 0) {
-            TextButton(onClick = {
-                palette = LauncherPalette.entries[(palette.ordinal + 1) % LauncherPalette.entries.size]
-                prefs.edit().putString("palette", palette.key).apply()
-            }) { Text("Paleta • " + palette.key) }
-        }
+        TextButton(onClick = {
+            systemsLayout = nextLayout(systemsLayout)
+            prefs.edit().putString(PREF_SYSTEMS_LAYOUT, systemsLayout.key).apply()
+        }) { Text("Plataformas • " + systemsLayout.label) }
+        TextButton(onClick = {
+            gamesLayout = nextLayout(gamesLayout)
+            prefs.edit().putString(PREF_GAMES_LAYOUT, gamesLayout.key).apply()
+        }) { Text("Jogos • " + gamesLayout.label) }
+        TextButton(onClick = {
+            palette = LauncherPalette.entries[(palette.ordinal + 1) % LauncherPalette.entries.size]
+            prefs.edit().putString("palette", palette.key).apply()
+        }) { Text("Paleta • " + palette.key) }
     }
 }
+
+private fun nextLayout(layout: LauncherLayout): LauncherLayout =
+    LauncherLayout.entries[(layout.ordinal + 1) % LauncherLayout.entries.size]
+
+private val LauncherLayout.label: String
+    get() = when (this) {
+        LauncherLayout.THEME -> "Tema"
+        LauncherLayout.GRID -> "Grade"
+        LauncherLayout.LIST -> "Lista"
+        LauncherLayout.CAROUSEL_H -> "Carrossel horizontal"
+        LauncherLayout.CAROUSEL_V -> "Carrossel vertical"
+    }
 
 @Composable
 fun Frontend(
@@ -125,12 +148,14 @@ fun Frontend(
 ) {
     val context = LocalContext.current
     val prefs = context.frontend()
+    val systemsLayout = LauncherLayout.parse(prefs.getString(PREF_SYSTEMS_LAYOUT, null))
+    val gamesLayout = LauncherLayout.parse(prefs.getString(PREF_GAMES_LAYOUT, null))
     val theme: LauncherTheme =
         when (prefs.getInt("theme", 0)) {
-            1 -> ArtflixTheme
-            2 -> Ps5Theme
-            3 -> Ps3Theme
-            else -> return original()
+            0 -> ArtflixTheme
+            1 -> Ps5Theme
+            2 -> Ps3Theme
+            else -> ArtflixTheme
         }
     val stream =
         remember(db, context) {
@@ -170,6 +195,13 @@ fun Frontend(
         }
     val scope = rememberCoroutineScope()
     val portrait = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val genericLayout = systemsLayout != LauncherLayout.THEME || gamesLayout != LauncherLayout.THEME
+    val verticalGames =
+        if (genericLayout) {
+            gamesLayout == LauncherLayout.CAROUSEL_V
+        } else {
+            theme.verticalGames
+        }
     val packPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
             if (uri != null) {
@@ -281,18 +313,6 @@ fun Frontend(
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(onClick = androidGames) { Text("Android") }
-            TextButton(onClick = apps) { Text("Apps") }
-            TextButton(onClick = {
-                context.startActivity(
-                    Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity::class.java),
-                )
-            }) { Text("Web") }
-            TextButton(onClick = {
-                context.startActivity(
-                    Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity::class.java),
-                )
-            }) { Text("Arquivos") }
             if (block != null) {
                 TextButton(onClick = { packPicker.launch(null) }) {
                     Text("Pacote de artes · " + block.key)
@@ -381,7 +401,16 @@ fun Frontend(
                     true
                 }.focusable(),
         ) {
-            if (open == null) theme.Systems(state, actions) else theme.Games(state, actions)
+            if (genericLayout) {
+                LauncherLayoutView(
+                    state = state,
+                    actions = actions,
+                    systemsLayout = systemsLayout,
+                    gamesLayout = gamesLayout,
+                )
+            } else {
+                if (open == null) theme.Systems(state, actions) else theme.Games(state, actions)
+            }
         }
     }
 }
