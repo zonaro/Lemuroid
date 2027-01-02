@@ -1,7 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.app.Activity
-import com.swordfish.lemuroid.app.shared.savesync.SmbLibrarySyncController
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -91,6 +90,7 @@ import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
+import com.swordfish.lemuroid.app.shared.savesync.SmbLibrarySyncController
 import com.swordfish.lemuroid.app.shared.settings.SettingsInteractor
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
