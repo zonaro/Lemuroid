@@ -10,6 +10,8 @@ Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e j
 
 Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**. Os atalhos de Web e Arquivos abrem o capítulo correspondente mesmo sem internet. [Traduções](https://zonaro.github.io/Jolven/guia/#traducao) · [Gamepad](https://zonaro.github.io/Jolven/guia/#gamepad) · [Desempenho](https://zonaro.github.io/Jolven/guia/#desempenho)
 
+[Notas de manutenção de 02/01/2027 (em inglês)](docs/Batch-2027-01-02.md): mudanças da branch, instruções de uso, testes e pendências de hardware. Confira a versão instalada antes de usar os recursos do lote.
+
 ## Instalação
 
 | Requisito | O que conferir |
@@ -20,7 +22,7 @@ Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**.
 | Identificação | Jolven · `br.com.redclaw.jolven` · variante de teste Free Dynamic. |
 | Conteúdo | Use suas próprias ROMs, BIOS e arquivos de sistema. Alguns núcleos precisam de internet no primeiro uso. |
 
-1. Baixe o APK em Releases ou adicione o repositório https://github.com/zonaro/Jolven ao Obtainium.
+1. Baixe o APK em [Releases](https://github.com/zonaro/Jolven/releases) ou adicione o repositório https://github.com/zonaro/Jolven ao Obtainium. Compare o SHA-256 do APK com o `SHA256SUMS.txt` da mesma versão. Os links `latest` apontam sempre para a versão mais recente.
 2. Abra o APK. Se solicitado, autorize a instalação dessa fonte no Android. Esta é uma compilação de desenvolvimento.
 3. Escolha a pasta que contém seus jogos e permita o acesso. Aguarde a indexação das subpastas. A estrutura por console ajuda a resolver extensões ambíguas.
 4. Abra um jogo. Se o núcleo pedir uma BIOS, confira a seção de BIOS nas configurações, coloque o arquivo correspondente na biblioteca e atualize o índice.
@@ -33,7 +35,7 @@ Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**.
 
 - Para usar o botão Início, abra as configurações de aplicativos padrão do Android e escolha **Jolven** como app de início. Para desfazer, selecione o launcher anterior. Alguns fabricantes e TVs restringem essa troca.
 - **Android** mostra os jogos instalados identificados pelo sistema. **Apps** abre a gaveta dos aplicativos com atividade inicializável visível. Um jogo categorizado incorretamente pode aparecer apenas na gaveta.
-- Pesquise por título, marque favoritos e abra jogos recentes. A biblioteca é compartilhada entre as interfaces. Na TV, mantenha o botão de seleção pressionado sobre o jogo para abrir seus detalhes. Alguns sites e seletores de documentos funcionam melhor com mouse ou teclado.
+- Pesquise por título, marque favoritos e abra jogos recentes. A biblioteca é compartilhada entre as interfaces. Na TV, mantenha o botão de seleção pressionado sobre o jogo e escolha **Detalhes e configurações do jogo**. Alguns sites e seletores de documentos funcionam melhor com mouse ou teclado.
 - No carrossel, use o direcional para navegar, **A** para abrir, **B** para voltar, **X** para favorito, **Y** para jogo surpresa, **Start** para configurações e **Select** para pesquisa ou menu contextual. Na lista de consoles, pressione ↑ para alcançar a barra de ferramentas.
 
 ### GPD XD Plus com CleanROM
@@ -71,6 +73,8 @@ A escolha de cor altera a interface. O ícone instalado conserva a identidade pa
 A disponibilidade depende da arquitetura, do núcleo e do formato. Em arcade, confira a versão do conjunto de ROMs. Para discos com várias faixas, preserve os arquivos auxiliares e os nomes referenciados. Em **Detalhes**, escolha o núcleo quando houver mais de uma opção. Estados rápidos de núcleos diferentes podem ser incompatíveis.
 
 ## Capas e dados
+
+Para usar arte local, coloque `cover.png` e `screen.jpg` ao lado da ROM ou dentro do ZIP e atualize a biblioteca. Se a pasta tiver vários jogos, use o nome do arquivo, por exemplo `Corrida-cover.webp` e `Corrida_screen.jpg` para `Corrida.gba`. A capa escolhida no editor tem prioridade. Em cartuchos `.p8.png` sem outra capa, o Jolven procura a etiqueta do PICO-8. [Regras de nomes, limites do ZIP e jogos com vários cartuchos](docs/Batch-2027-01-02.md#library-art-and-pico-8).
 
 Abra **Configurações → Fontes de jogos e capas** ou **Detalhes → Fontes**. Cadastre apenas as fontes que pretende usar. Não publique credenciais em capturas de tela ou relatórios.
 
@@ -134,7 +138,7 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 - **Mais.** Favorite pastas, busque nas subpastas, mostre arquivos ocultos, consulte espaço por extensão e encontre duplicados por SHA-256. Confira as cópias antes de excluir.
 - **Ferramentas.** Crie e extraia ZIP em pastas novas, com até 10 mil entradas, 512 MiB por entrada e 2 GiB no total. O editor UTF-8 salva cópias de entradas de até 512 KiB. O visualizador hexadecimal mostra o primeiro KiB.
 - **Google Drive.** Na variante Free, use **Locais → Importar do Drive** com o provedor instalado e **Salvar como** para exportar. Na variante Play, a conta de sincronização também pode exportar cópias dos saves privados. Isso requer configurar a autenticação para o pacote e assinatura usados.
-- **SMB 2/3.** Informe servidor e caminho no formato `compartilhamento/subpasta`. Explore o NAS, copie arquivos ou adicione à biblioteca. Mantenha o servidor disponível durante a indexação. No Android 8+, núcleos compatíveis leem arquivos virtuais. Os demais usam cache local.
+- **SMB 2/3.** Informe servidor e caminho no formato `compartilhamento/subpasta`. Explore o NAS, copie arquivos ou adicione à biblioteca. Mantenha o servidor disponível durante a indexação. No Android 7, reserve espaço para o cache local. No Android 8+, núcleos compatíveis leem arquivos virtuais.
 - **WebDAV.** Conecte o servidor, navegue pelas pastas, salve uma cópia, analise ROMs e patches ou envie arquivos da pasta local sem substituir os existentes.
 
 ## Partidas
@@ -144,6 +148,10 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 **Skins.** Na aparência dos controles, importe um [preset JSON](docs/skins/ocean.json), confira a prévia e aplique. Exporte as cores para reutilizar. Para variar por layout, desative o compartilhamento. **Overlay ZIP** aceita um CFG e imagens PNG com botões digitais, combinações e áreas direcionais. Selecione a página adequada à orientação. Limites de 12 MiB compactados e 20 MiB expandidos. **Remover overlay** restaura os controles nativos.
 
 **Vídeo e saves.** Nos núcleos compatíveis, configure filtros LCD/CRT, modo HD, gravação automática, retomada e estados rápidos. Diferencie o save interno do jogo de uma captura de estado do núcleo. Use a exportação e importação de saves para backups e configure uma pasta ou serviço compatível para sincronizar. Evite jogar simultaneamente no mesmo save em dois dispositivos.
+
+**Pasta de saves.** Em **Configurações → Salvamento em Nuvem**, a variante Free no celular permite sincronizar apenas os `.srm` da raiz de `saves/` na pasta escolhida. Se a pasta estiver vazia ou inacessível, aguarde, tente novamente ou jogue com os saves locais. Para o perfil de DS do Miyoo Flip, sincronize a pasta completa: o DSperate usa `dsperate/<jogo>.sav`. [Perfis, Google Drive e Syncthing](docs/Batch-2027-01-02.md#save-folders-and-ds-profiles).
+
+**NAS.** Após configurar **Arquivos → SMB**, ative **Usar o NAS para os saves** e **Sincronizar saves no jogo**. Se desejar, escolha também os núcleos para sincronizar estados. Se as duas cópias mudarem, o Jolven usa a do NAS e guarda a local em `sync-previous/`. Favoritos e histórico usam uma sincronização separada. [Limitações da remoção de favoritos, da operação offline e dos testes com NAS](docs/Batch-2027-01-02.md#smb-saves-and-library-history).
 
 **Retrocesso e códigos.** O menu móvel permite retrocesso opcional e um código por sessão local, conforme o núcleo. O histórico registra uma amostra por segundo até 30 amostras ou 16 MiB. Retroceda até cinco amostras por vez. Restauração e códigos são bloqueados em partidas de rede.
 
@@ -156,10 +164,12 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 | Mesmo aparelho | Conecte controles e atribua jogadores em um jogo compatível. |
 | Rede local | Use a mesma versão do app, núcleo e ROM. Crie uma sala no menu de pausa e entre no segundo dispositivo por descoberta ou IP. Use uma rede de confiança. |
 | Internet | O endereço padrão https://jolven.redclaw.com.br/relay depende da ativação do serviço. Configure um [servidor TLS de confiança](relay/README.md). Informe o mesmo domínio e porta nos dois aparelhos. Envie o código de convite em privado. Ele expira em 180 segundos. |
-| Link Cable GB/GBC | Escolha TGB Dual nos detalhes. Use a mesma ROM ou escolha uma segunda ROM descompactada. Alterne P1/P2 ou conecte dois controles. A dupla possui save separado. |
+| Link Cable GB/GBC | Escolha TGB Dual nos detalhes. Use a mesma ROM ou escolha uma segunda ROM descompactada. Confira título, região e revisão antes de jogar. Alterne P1/P2 pelo toque ou conecte dois controles. A dupla possui save separado. |
 | Link Cable em LAN | Abra as duas ROMs na mesma ordem nos dois aparelhos. Em pausa, escolha Link Cable e rede local. Use descoberta ou IPv4 do anfitrião na porta TCP 55435. |
 
 A rede local não cifra o tráfego. Não exponha a porta LAN à internet. A sala pela internet usa um retransmissor privado, sem serviço público incluído. O servidor pode ler o tráfego e o convidado recebe o estado da partida. Use somente com pessoas de confiança.
+
+[Link Cable, amigos, FlipPad e Android TV](docs/Link-TV-Skins.md)
 
 ## Atualizações automáticas
 
@@ -167,7 +177,7 @@ Cada push na `master` inicia o [build do APK](https://github.com/zonaro/Jolven/a
 
 ## Compilação
 
-Use JDK 17, Android SDK, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de [build Android](.github/workflows/android-home.yml) lista as etapas e verifica o pacote, o nome e as duas arquiteturas.
+Use JDK 17, Android SDK com a plataforma 37, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de [build Android](.github/workflows/android-home.yml) lista as etapas e verifica o pacote, o nome e as duas arquiteturas.
 
 ```sh
 git clone --recursive https://github.com/zonaro/Jolven.git
