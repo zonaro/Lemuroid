@@ -36,7 +36,7 @@ li::marker{color:#b69aff;font-weight:bold}
 footer{border-top:1px solid #ffffff1f;flex-wrap:wrap;font-size:.9rem}
 @media(max-width:800px){.hero,.cards{grid-template-columns:1fr;gap:26px}.hero{padding:64px 0}nav{gap:14px;font-size:.85rem}nav a:first-child{display:none}figure{margin:18px 3%}strong{font-size:8vw}.art div{gap:8px}.art span{font-size:.66rem}footer{gap:12px}li{max-width:none}}
 
-#downloads,#skins{margin:clamp(64px,8vw,120px) 0}
+#downloads,#rede,#skins{margin:clamp(64px,8vw,120px) 0}
 #downloads>p{max-width:70ch}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;margin-top:32px}
 .pair article{display:flex;flex-direction:column;align-items:flex-start;min-width:0;overflow-wrap:anywhere}
@@ -46,6 +46,10 @@ footer{border-top:1px solid #ffffff1f;flex-wrap:wrap;font-size:.9rem}
 .file{color:#d3bfff;font-weight:700}
 .orbit,.ocean{border-radius:14px;width:100%;display:flex;align-items:center;justify-content:center;height:175px;background:radial-gradient(ellipse,#44316b,#100f1d);gap:12px;padding:12px}
 .orbit img{height:100%;max-width:100%;object-fit:contain}
+.orbit i{display:grid;place-items:center;min-width:52px;height:52px;border:2px solid #a78bfa;border-radius:12px;color:#ddd6fe;font:700 18px system-ui;background:#1b1530}
+.orbit i:first-child{margin-left:8%}
+.orbit i:last-child{transform:translateY(-18px)}
+.sync-hint{margin:22px 0 0;max-width:70ch;color:#c4b5fd}
 .ocean{background:linear-gradient(130deg,#103b55,#071e31)}
 .ocean i{display:grid;place-items:center;width:48px;aspect-ratio:1;border:2px solid;border-radius:50%;color:#a6fff1;font:700 20px system-ui}
 .ocean i:first-child{font-size:36px;margin-right:10%}
