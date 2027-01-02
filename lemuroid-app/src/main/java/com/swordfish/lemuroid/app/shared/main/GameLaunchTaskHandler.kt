@@ -82,5 +82,4 @@ class GameLaunchTaskHandler(
         delay(500)
         reviewManager.launchReviewFlow(activity, durationMillis)
     }
-
 }

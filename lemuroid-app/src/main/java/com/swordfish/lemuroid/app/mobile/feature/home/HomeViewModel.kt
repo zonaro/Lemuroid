@@ -58,8 +58,13 @@ class HomeViewModel(
         val showCitraDeprecatedCard: Boolean = false,
     )
 
-    val discovery = com.swordfish.lemuroid.app.shared.home.HomeDiscovery.games(retrogradeDb, 12)
-    val suggestions = com.swordfish.lemuroid.app.shared.home.HomeDynamicRows(retrogradeDb).getRows()
+    val discovery =
+        com.swordfish.lemuroid.app.shared.home.HomeDiscovery
+            .games(retrogradeDb, 12)
+    val suggestions =
+        com.swordfish.lemuroid.app.shared.home
+            .HomeDynamicRows(retrogradeDb)
+            .getRows()
 
     val games = buildFlowPaging(20, viewModelScope) { retrogradeDb.gameDao().selectByLastPlayed() }
 

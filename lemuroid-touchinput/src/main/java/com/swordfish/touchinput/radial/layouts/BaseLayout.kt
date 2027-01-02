@@ -71,4 +71,3 @@ fun BaseLayoutRight(
         secondaryDialsBaseRotationInDegrees = -settings.rotation * TouchControllerSettingsManager.MAX_ROTATION,
     )
 }
-

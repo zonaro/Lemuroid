@@ -4,13 +4,13 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Exports and imports the user save data (in-game SRAM/battery saves, save states and their
@@ -19,8 +19,13 @@ import kotlinx.coroutines.withContext
  * This works completely offline and is independent from the optional cloud "Save Sync" feature,
  * so it is available on every build flavour.
  */
-class SavesImportExportManager(private val directoriesManager: DirectoriesManager) {
-    private data class Section(val prefix: String, val directory: File)
+class SavesImportExportManager(
+    private val directoriesManager: DirectoriesManager,
+) {
+    private data class Section(
+        val prefix: String,
+        val directory: File,
+    )
 
     private fun sections(): List<Section> =
         listOf(
@@ -49,7 +54,8 @@ class SavesImportExportManager(private val directoriesManager: DirectoriesManage
             ZipOutputStream(os.buffered()).use { zos ->
                 sections().forEach { section ->
                     val root = section.directory
-                    root.walkTopDown()
+                    root
+                        .walkTopDown()
                         .filter { it.isFile }
                         .forEach { file ->
                             val relative = file.relativeTo(root).invariantSeparatorsPath
@@ -116,7 +122,10 @@ class SavesImportExportManager(private val directoriesManager: DirectoriesManage
         }
     }
 
-    private fun replaceFile(target: File, input: java.io.InputStream) {
+    private fun replaceFile(
+        target: File,
+        input: java.io.InputStream,
+    ) {
         target.parentFile?.mkdirs()
         val file = android.util.AtomicFile(target)
         val stream = file.startWrite()
@@ -160,14 +169,13 @@ class SavesImportExportManager(private val directoriesManager: DirectoriesManage
     private fun queryDisplayName(
         context: Context,
         uri: Uri,
-    ): String? {
-        return context.contentResolver
+    ): String? =
+        context.contentResolver
             .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
             }
-    }
 
     companion object {
         private const val SAVES_PREFIX = "saves"

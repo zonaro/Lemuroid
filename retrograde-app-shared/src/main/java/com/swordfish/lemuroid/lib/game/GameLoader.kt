@@ -95,21 +95,28 @@ class GameLoader(
                 }
 
                 val session = PatchSession.resolve(appContext.cacheDir, game.fileUri, game.fileName)
-                val gameFiles = if (session != null) {
-                    check(session.isFile)
-                    RomFiles.Standard(listOf(session))
-                } else {
-                    val useVFS = systemCoreConfig.supportsLibretroVFS
-                    val dataFiles = retrogradeDatabase.dataFileDao().selectDataFilesForGame(game.id)
-                    val (processedGame, processedDataFiles) =
-                        CoreID.getGameFileProcessor(systemCoreConfig.coreID).process(game, dataFiles)
-                    lemuroidLibrary.getGameFiles(processedGame, processedDataFiles, useVFS)
-                }
+                val gameFiles =
+                    if (session != null) {
+                        check(session.isFile)
+                        RomFiles.Standard(listOf(session))
+                    } else {
+                        val useVFS = systemCoreConfig.supportsLibretroVFS
+                        val dataFiles = retrogradeDatabase.dataFileDao().selectDataFilesForGame(game.id)
+                        val (processedGame, processedDataFiles) =
+                            CoreID.getGameFileProcessor(systemCoreConfig.coreID).process(game, dataFiles)
+                        lemuroidLibrary.getGameFiles(processedGame, processedDataFiles, useVFS)
+                    }
 
                 val saveRAM =
                     runCatching {
-                        val data = savesManager.getSaveRAM(LocalCable.saveGame(appContext, game, systemCoreConfig.coreID))
-                            ?: systemCoreConfig.getSavesMigrator()?.loadPreviousSaveForGame(game, directoriesManager)
+                        val data =
+                            savesManager.getSaveRAM(
+                                LocalCable.saveGame(appContext, game, systemCoreConfig.coreID),
+                            )
+                                ?: systemCoreConfig.getSavesMigrator()?.loadPreviousSaveForGame(
+                                    game,
+                                    directoriesManager,
+                                )
                         val resolved = desmumeMigrationHandler.resolveSaveData(game, systemCoreConfig.coreID, data)
                         resolved
                     }.getOrElse { throw GameLoaderException(GameLoaderError.Saves) }
@@ -138,7 +145,7 @@ class GameLoader(
                             InitialState(
                                 it.state,
                                 it.metadata.diskIndex,
-                                systemCoreConfig.initialStateLoadDelay.inWholeMilliseconds
+                                systemCoreConfig.initialStateLoadDelay.inWholeMilliseconds,
                             )
                         }
 

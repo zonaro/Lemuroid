@@ -18,13 +18,15 @@ fun rememberSafePreferenceIntSettingState(
     defaultValue: Int,
     preferences: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(LocalContext.current),
 ): SafeIntPreferenceSettingValueState {
-    val state = remember(key, defaultValue, preferences) {
-        SafeIntPreferenceSettingValueState(preferences, key, defaultValue)
-    }
-    DisposableEffect(state, preferences, key) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
-            if (changedKey == key || changedKey == null) state.refresh()
+    val state =
+        remember(key, defaultValue, preferences) {
+            SafeIntPreferenceSettingValueState(preferences, key, defaultValue)
         }
+    DisposableEffect(state, preferences, key) {
+        val listener =
+            SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+                if (changedKey == key || changedKey == null) state.refresh()
+            }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         state.refresh()
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }

@@ -1,8 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings
 
-import com.swordfish.lemuroid.app.shared.rumble.RumbleDestination
 import android.content.Context
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.rumble.RumbleDestination
 import com.swordfish.lemuroid.app.shared.settings.HDModeQuality
 import com.swordfish.lemuroid.common.math.Fraction
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
@@ -16,7 +16,6 @@ class SettingsManager(
     private val context: Context,
     private val sharedPreferences: SharedPreferencesProvider,
 ) {
-
     private fun getString(resId: Int) = context.getString(resId)
 
     suspend fun autoSave() = booleanPreference(R.string.pref_key_autosave, true)
@@ -41,7 +40,7 @@ class SettingsManager(
 
     suspend fun autoSaveSync() = booleanPreference(R.string.pref_key_save_sync_auto, false)
 
-    suspend fun syncSaves() = booleanPreference(R.string.pref_key_save_sync_enable, true)
+    suspend fun syncSaves(default: Boolean = true) = booleanPreference(R.string.pref_key_save_sync_enable, default)
 
     suspend fun syncStatesCores() = stringSetPreference(R.string.pref_key_save_sync_cores, setOf())
 
@@ -68,13 +67,13 @@ class SettingsManager(
             CacheCleaner.getDefaultCacheLimit().toString(),
         )
 
-
     private suspend fun booleanPreference(
         keyId: Int,
         default: Boolean,
     ): Boolean =
         withContext(Dispatchers.IO) {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getBoolean(getString(keyId), default)
                 .asFlow()
                 .first()
@@ -85,7 +84,8 @@ class SettingsManager(
         default: String,
     ): String =
         withContext(Dispatchers.IO) {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getString(getString(keyId), default)
                 .asFlow()
                 .first()
@@ -96,7 +96,8 @@ class SettingsManager(
         default: Set<String>,
     ): Set<String> =
         withContext(Dispatchers.IO) {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getStringSet(getString(keyId), default)
                 .asFlow()
                 .first()
@@ -108,7 +109,8 @@ class SettingsManager(
         defaultNumerator: Int,
     ): Float =
         withContext(Dispatchers.IO) {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getInt(getString(keyId), defaultNumerator)
                 .asFlow()
                 .map { Fraction(it, denominator).floatValue }
@@ -120,7 +122,8 @@ class SettingsManager(
         default: Int,
     ): Int =
         withContext(Dispatchers.IO) {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getInt(getString(keyId), default)
                 .asFlow()
                 .first()

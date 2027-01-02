@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -84,7 +82,7 @@ object ArtflixTheme : LauncherTheme {
 
         ArtflixFrame(
             colors = colors,
-            art = LauncherArt.bigArt(featured?.coverFrontUrl),
+            art = LauncherArt.bigArtForGame(featured),
             artFallback = console,
             sideArt = state.artOf(block),
             wallpaper = state.wallpaperOf(block),
@@ -115,7 +113,7 @@ object ArtflixTheme : LauncherTheme {
                             block = tile,
                             // Bloco de console (não é miniatura de jogo): a tela de jogo cabe no formato largo;
                             // a capa ficava cortada, com o nome do console de lado (visto no emulador, spec 0011).
-                            art = LauncherArt.tileArt(featuredGame(tile, 0)?.coverFrontUrl),
+                            art = LauncherArt.tileArtForGame(featuredGame(tile, 0)),
                             selected = isSelected,
                             accent = colors.accent,
                             s = s,
@@ -263,7 +261,11 @@ object ArtflixTheme : LauncherTheme {
                 state,
                 actions,
                 ink = colors.ink,
-                buttonColors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
+                buttonColors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.background,
+                    ),
                 titleSize = 24.sp,
                 titleWeight = FontWeight.Black,
             )

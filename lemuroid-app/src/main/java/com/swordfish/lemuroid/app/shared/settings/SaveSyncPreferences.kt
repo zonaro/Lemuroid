@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.shared.settings
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
@@ -11,6 +12,7 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.storage.smb.SmbConfigStore
 
 class SaveSyncPreferences(
     private val saveSyncManager: SaveSyncManager,
@@ -21,6 +23,26 @@ class SaveSyncPreferences(
         Preference(context).apply {
             key = keyConfigure(context)
             preferenceScreen.addPreference(this)
+        }
+
+        val store = SmbConfigStore(context)
+        store.saveSyncLabel?.let { label ->
+            val target = store.saveSyncPreferences
+            SwitchPreference(context).apply {
+                key = SmbConfigStore.KEY_SAVE_SYNC
+                isPersistent = false
+                isIconSpaceReserved = false
+                title = context.getString(R.string.save_sync_smb, label)
+                summary = context.getString(R.string.save_sync_smb_summary, saveSyncManager.getProvider())
+                isChecked = store.saveSyncEnabled
+                setOnPreferenceChangeListener { _, value ->
+                    if (target !== store.saveSyncPreferences) return@setOnPreferenceChangeListener false
+                    target.edit { putBoolean(SmbConfigStore.KEY_SAVE_SYNC, value as Boolean) }
+                    updatePreferences(preferenceScreen, false)
+                    true
+                }
+                preferenceScreen.addPreference(this)
+            }
         }
 
         SwitchPreference(context).apply {
@@ -52,6 +74,9 @@ class SaveSyncPreferences(
     ) {
         val context = preferenceScreen.context
 
+        val smb = preferenceScreen.findPreference<SwitchPreference>(SmbConfigStore.KEY_SAVE_SYNC)
+        smb?.isEnabled = !syncInProgress
+
         preferenceScreen.findPreference<Preference>(keyConfigure(context))?.apply {
             title =
                 context.getString(
@@ -59,7 +84,7 @@ class SaveSyncPreferences(
                     saveSyncManager.getProvider(),
                 )
             isIconSpaceReserved = false
-            isEnabled = !syncInProgress
+            isEnabled = !syncInProgress && !SmbConfigStore(context).saveSyncEnabled
             summary = saveSyncManager.getConfigInfo()
         }
 

@@ -66,7 +66,9 @@ fun GameMenuNetplayScreen(
     val status by CartridgeNetplay.status.collectAsState()
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (CartridgeNetplay.isCable(game)) {
-            Note("Link Cable · 2 jogadores. Use a mesma dupla de ROMs na mesma ordem. O anfitrião controla P1 e salva a partida. O convidado controla P2. Use apenas uma rede de confiança.")
+            Note(
+                "Link Cable · 2 jogadores. Use a mesma dupla de ROMs na mesma ordem. O anfitrião controla P1 e salva a partida. O convidado controla P2. Use apenas uma rede de confiança.",
+            )
             Note("Dupla " + CartridgeNetplay.gameId(game).removePrefix("tgb2/").take(12))
         }
         if (status.active) {
@@ -116,7 +118,10 @@ private fun NewMatch(
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
-    Button(onClick = { com.swordfish.lemuroid.app.shared.game.netplay.onlineDialog(context, game, onDone) }) {
+    Button(onClick = {
+        com.swordfish.lemuroid.app.shared.game.netplay
+            .onlineDialog(context, game, onDone)
+    }) {
         Text("Internet · criar ou entrar com convite")
     }
     val gameId = CartridgeNetplay.gameId(game)

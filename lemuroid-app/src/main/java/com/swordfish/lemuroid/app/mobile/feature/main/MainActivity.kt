@@ -16,14 +16,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -35,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,18 +62,16 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.bios.BiosScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.bios.BiosSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSelectionScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSelectionViewModel
-import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsScreen
-import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsScreen
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
-import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsScreen
-import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsViewModel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionHelp
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionSync
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
@@ -91,6 +88,7 @@ import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
+import com.swordfish.lemuroid.app.shared.savesync.SmbLibrarySyncController
 import com.swordfish.lemuroid.app.shared.settings.SettingsInteractor
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
@@ -108,10 +106,11 @@ import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import dagger.Provides
 import de.charlex.compose.material3.HtmlText
-import javax.inject.Inject
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.serialization.json.Json
+import javax.inject.Inject
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 
 @OptIn(DelicateCoroutinesApi::class)
 class MainActivity :
@@ -164,6 +163,11 @@ class MainActivity :
 
     private val tvPage = mutableStateOf<String?>(null)
     private val homePress = mutableStateOf(0)
+    private val assistantPress = mutableStateOf(0)
+
+    private fun isAssistantIntent(intent: Intent) =
+        intent.action == Intent.ACTION_ASSIST ||
+            intent.action == Intent.ACTION_VOICE_COMMAND
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -172,10 +176,16 @@ class MainActivity :
             setIntent(intent)
             homePress.value++
         }
+        if (isAssistantIntent(intent)) {
+            setIntent(intent)
+            assistantPress.value++
+        }
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
-        com.swordfish.lemuroid.app.mobile.feature.library.LibraryPageKeys.handle(event) || super.dispatchKeyEvent(event)
+        com.swordfish.lemuroid.app.mobile.feature.library.LibraryPageKeys
+            .handle(event) ||
+            super.dispatchKeyEvent(event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -183,14 +193,20 @@ class MainActivity :
             SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && !com.swordfish.lemuroid.app.shared.game.GameProcessLock.isHeldByAnotherProcess(applicationContext)) {
+        if (savedInstanceState == null &&
+            !com.swordfish.lemuroid.app.shared.game.GameProcessLock
+                .isHeldByAnotherProcess(applicationContext)
+        ) {
             val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
             com.swordfish.lemuroid.lib.game.PatchSession.remove(
-                cacheDir, pending.getString("uri", "").orEmpty(), pending.getString("name", "").orEmpty(),
+                cacheDir,
+                pending.getString("uri", "").orEmpty(),
+                pending.getString("name", "").orEmpty(),
             )
             pending.edit().clear().apply()
         }
         if (savedInstanceState == null) tvPage.value = intent.getStringExtra("tv_page")
+        if (savedInstanceState == null && isAssistantIntent(intent)) assistantPress.value++
 
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
@@ -199,9 +215,10 @@ class MainActivity :
         setContent {
             val navController = rememberNavController()
             LemuroidApp(
-                viewModel = viewModel(
-                    factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
-                ),
+                viewModel =
+                    viewModel(
+                        factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
+                    ),
             ) {
                 MainScreen(navController)
             }
@@ -224,6 +241,13 @@ class MainActivity :
         val homeRequest = homePress.value
         LaunchedEffect(homeRequest) {
             if (homeRequest > 0) navController.popBackStack(MainRoute.HOME.route, false)
+        }
+        val assistantRequest = assistantPress.value
+        LaunchedEffect(assistantRequest) {
+            if (assistantRequest > 0) {
+                navController.popBackStack(MainRoute.HOME.route, false)
+                navController.navigateToRoute(MainRoute.SEARCH)
+            }
         }
         val navBackStackEntry = navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry.value?.destination
@@ -286,10 +310,11 @@ class MainActivity :
             modifier = Modifier.onPreviewKeyEvent { handleTabInput(it, currentRoute, navController) },
             navigationSuiteType = navigationSuiteType,
             navigationItemVerticalArrangement = Arrangement.Center,
-            navigationSuiteColors = NavigationSuiteDefaults.colors(
-                navigationBarContainerColor = BottomAppBarDefaults.containerColor,
-                navigationRailContainerColor = BottomAppBarDefaults.containerColor,
-            ),
+            navigationSuiteColors =
+                NavigationSuiteDefaults.colors(
+                    navigationBarContainerColor = BottomAppBarDefaults.containerColor,
+                    navigationRailContainerColor = BottomAppBarDefaults.containerColor,
+                ),
             navigationItems = {
                 FocusRestore(selectFocusKey = { currentRoute.root.route }) {
                     val focusModifier = Modifier.restoreFocusOnEnter().focusGroup()
@@ -312,12 +337,6 @@ class MainActivity :
                         enabled = !mainUIState.operationInProgress,
                     )
                 }
-                androidx.compose.material3.TextButton(onClick = {
-                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java))
-                }) { androidx.compose.material3.Text("Web") }
-                androidx.compose.material3.TextButton(onClick = {
-                    startActivity(Intent(this@MainActivity, ExplorerActivity::class.java))
-                }) { androidx.compose.material3.Text("Arquivos") }
                 LemuroidActionHelp(onClick = onHelpPressed)
             }
 
@@ -332,30 +351,38 @@ class MainActivity :
                     composable(MainRoute.HOME) {
                         androidx.activity.compose.BackHandler(enabled = intent.hasCategory(Intent.CATEGORY_HOME)) {}
                         com.swordfish.lemuroid.app.mobile.feature.launcher.Frontend(
-                            retrogradeDb, scanInProgress, onGameClick, onGameLongClick, onGameFavoriteToggle,
+                            retrogradeDb,
+                            scanInProgress,
+                            onGameClick,
+                            onGameLongClick,
+                            onGameFavoriteToggle,
                             settings = { navController.navigateToRoute(MainRoute.SETTINGS) },
                             search = { navController.navigateToRoute(MainRoute.SEARCH) },
                             androidGames = { navController.navigateToRoute(MainRoute.ANDROID) },
                             apps = { navController.navigateToRoute(MainRoute.APPS) },
                         ) {
-                        HomeScreen(
-                            navController = navController,
-                            commonActions = commonActions,
-                            viewModel =
-                                viewModel(
-                                    factory =
-                                        HomeViewModel.Factory(
-                                            applicationContext,
-                                            retrogradeDb,
-                                            coresSelection,
-                                            mainViewModel.gameLaunches,
-                                        ),
-                                ),
-                            onGameClick = onGameClick,
-                            onGameLongClick = onGameLongClick,
-                            onOpenCoreSelection = { navController.navigateToRoute(MainRoute.SETTINGS_CORES_SELECTION) },
-                        )
-                    }
+                            HomeScreen(
+                                navController = navController,
+                                commonActions = commonActions,
+                                viewModel =
+                                    viewModel(
+                                        factory =
+                                            HomeViewModel.Factory(
+                                                applicationContext,
+                                                retrogradeDb,
+                                                coresSelection,
+                                                mainViewModel.gameLaunches,
+                                            ),
+                                    ),
+                                onGameClick = onGameClick,
+                                onGameLongClick = onGameLongClick,
+                                onOpenCoreSelection = {
+                                    navController.navigateToRoute(
+                                        MainRoute.SETTINGS_CORES_SELECTION,
+                                    )
+                                },
+                            )
+                        }
                     }
                     composable(MainRoute.FAVORITES) {
                         FavoritesScreen(
@@ -387,20 +414,6 @@ class MainActivity :
                     }
                     composable(MainRoute.ANDROID) {
                         AndroidAppsScreen(navController, this@MainActivity, gamesOnly = true)
-                    }
-                    composable(MainRoute.SYSTEMS) {
-                        MetaSystemsScreen(
-                            commonActions = commonActions,
-                            navController = navController,
-                            viewModel =
-                                viewModel(
-                                    factory =
-                                        MetaSystemsViewModel.Factory(
-                                            retrogradeDb,
-                                            applicationContext,
-                                        ),
-                                ),
-                        )
                     }
                     composable(MainRoute.SYSTEM_GAMES) { entry ->
                         val metaSystemId = entry.arguments?.getString("metaSystemId")
@@ -651,9 +664,15 @@ class MainActivity :
                 retrogradeDb: RetrogradeDatabase,
                 shortcutsGenerator: ShortcutsGenerator,
                 gameLauncher: GameLauncher,
-            ) = GameInteractor(mainActivity, retrogradeDb, false, shortcutsGenerator, gameLauncher) {
-                mainActivity.mainViewModel.onGameLaunched()
-            }
+            ) = GameInteractor(
+                mainActivity,
+                retrogradeDb,
+                false,
+                shortcutsGenerator,
+                gameLauncher,
+                librarySync = SmbLibrarySyncController(mainActivity, retrogradeDb.gameDao()),
+                onGameLaunched = { mainActivity.mainViewModel.onGameLaunched() },
+            )
         }
     }
 }

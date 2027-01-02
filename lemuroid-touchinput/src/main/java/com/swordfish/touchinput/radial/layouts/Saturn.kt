@@ -86,9 +86,10 @@ object SaturnPad {
     ): PersistentList<Anchor<Id.Key>> {
         val angle = rotation * TouchControllerSettingsManager.MAX_ROTATION.toDouble()
         val ids = listOf(keys.x, keys.y, keys.z, keys.a, keys.b, keys.c)
-        return POSITIONS.zip(ids) { position, id ->
-            Anchor(rotatePoint(position, angle), persistentSetOf(Id.Key(id)), BUTTON_SIZE)
-        }.toPersistentList()
+        return POSITIONS
+            .zip(ids) { position, id ->
+                Anchor(rotatePoint(position, angle), persistentSetOf(Id.Key(id)), BUTTON_SIZE)
+            }.toPersistentList()
     }
 }
 

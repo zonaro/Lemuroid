@@ -100,7 +100,12 @@ fun LemuroidSettingsGroup(
     SettingsGroup(
         modifier = modifier,
         title = title,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary),
+        colors =
+            ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
         content = content,
     )
 }
@@ -115,7 +120,11 @@ fun LemuroidSettingsSlider(
     title: @Composable () -> Unit,
     subtitle: @Composable () -> Unit = { },
 ) {
-    val defaultColors = ListItemDefaults.colors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
+    val defaultColors =
+        ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        )
     val disabledColors =
         ListItemDefaults.colors(
             containerColor = Color.Transparent,
@@ -142,7 +151,11 @@ fun LemuroidSettingsSlider(
 
 @Composable
 private fun lemuroidSettingsColor(enabled: Boolean): ListItemColors {
-    val defaultColors = ListItemDefaults.colors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
+    val defaultColors =
+        ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        )
 
     if (enabled) {
         return defaultColors

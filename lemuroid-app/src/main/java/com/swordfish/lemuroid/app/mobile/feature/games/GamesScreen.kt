@@ -12,8 +12,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidEmptyView
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameListRow
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
-import com.swordfish.lemuroid.app.mobile.shared.compose.utils.saveFocus
 import com.swordfish.lemuroid.app.mobile.shared.compose.utils.games
+import com.swordfish.lemuroid.app.mobile.shared.compose.utils.saveFocus
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 @Composable

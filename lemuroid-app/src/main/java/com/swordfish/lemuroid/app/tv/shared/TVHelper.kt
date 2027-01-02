@@ -40,7 +40,6 @@ object TVHelper {
     }
 
     // Browsing arbitrary folders with the built-in picker needs "All files access" on Android 11+.
-    fun hasAllFilesAccess(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
-    }
+    fun hasAllFilesAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
 }

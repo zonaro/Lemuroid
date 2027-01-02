@@ -19,7 +19,9 @@ internal fun Context.cleanRomAvailable(): Boolean =
     cleanRomIntents().any { intent ->
         runCatching {
             val info = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
-            info != null && info.enabled && info.exported &&
+            info != null &&
+                info.enabled &&
+                info.exported &&
                 (info.permission == null || checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED)
         }.getOrDefault(false)
     }

@@ -55,8 +55,9 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             val newValue = resultData?.data
 
             if (newValue != null) {
-                val flags = (resultData?.flags ?: 0) and
-                    (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val flags =
+                    (resultData?.flags ?: 0) and
+                        (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 if (flags and Intent.FLAG_GRANT_READ_URI_PERMISSION == 0) {
                     finish()
                     return
@@ -64,7 +65,12 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
                 try {
                     contentResolver.takePersistableUriPermission(newValue, flags)
                 } catch (_: SecurityException) {
-                    android.widget.Toast.makeText(this, "A pasta não permite acesso persistente", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast
+                        .makeText(
+                            this,
+                            "A pasta não permite acesso persistente",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
                     finish()
                     return
                 }

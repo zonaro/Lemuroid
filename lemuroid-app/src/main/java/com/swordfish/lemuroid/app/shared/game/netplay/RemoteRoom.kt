@@ -12,6 +12,7 @@ import kotlin.concurrent.thread
 
 internal object Invite {
     const val DEFAULT_URL = "https://jolven.redclaw.com.br/relay"
+
     private fun discovery(value: String) = value == DEFAULT_URL || value == DEFAULT_URL.removePrefix("https://")
 
     // Discovery can select a port, never redirect game state to a different host.
@@ -24,17 +25,18 @@ internal object Invite {
             request.readTimeout = 8000
             request.instanceFollowRedirects = false
             check(request.responseCode == 200)
-            val port = request.inputStream.bufferedReader().use { reader ->
-                val buffer = CharArray(12)
-                var length = 0
-                while (length < buffer.size) {
-                    val count = reader.read(buffer, length, buffer.size - length)
-                    if (count < 0) break
-                    length += count
+            val port =
+                request.inputStream.bufferedReader().use { reader ->
+                    val buffer = CharArray(12)
+                    var length = 0
+                    while (length < buffer.size) {
+                        val count = reader.read(buffer, length, buffer.size - length)
+                        if (count < 0) break
+                        length += count
+                    }
+                    require(length < buffer.size)
+                    String(buffer, 0, length).trim().toInt()
                 }
-                require(length < buffer.size)
-                String(buffer, 0, length).trim().toInt()
-            }
             require(port in 1..65535)
             return target.first to port
         } finally {
@@ -51,8 +53,15 @@ internal object Invite {
         val host = value.substringBefore(':')
         val port = value.substringAfter(':', "55436").toIntOrNull() ?: return null
         if (port !in 1..65535 || host.length !in 1..253) return null
-        if (host.split('.').any { it.length !in 1..63 || it.startsWith('-') || it.endsWith('-') ||
-                !it.matches(Regex("[a-zA-Z0-9-]+")) }) return null
+        if (host.split('.').any {
+                it.length !in 1..63 ||
+                    it.startsWith('-') ||
+                    it.endsWith('-') ||
+                    !it.matches(Regex("[a-zA-Z0-9-]+"))
+            }
+        ) {
+            return null
+        }
         return host to port
     }
 }
@@ -60,6 +69,7 @@ internal object Invite {
 /** One native peer, one TLS connection. The server is trusted with the session state. */
 internal class RemoteRoom : Closeable {
     private val resources = mutableListOf<Closeable>()
+
     @Volatile private var closed = false
     private val loopback = InetAddress.getByName("127.0.0.1")
 
@@ -112,14 +122,15 @@ internal class RemoteRoom : Closeable {
                 tls.soTimeout = 185000
                 check(tls.inputStream.read() == 1)
                 tls.soTimeout = 0
-                val local = if (hostPort != null) {
-                    track(Socket()).apply { connect(InetSocketAddress(loopback, hostPort), 5000) }
-                } else {
-                    val listener = track(ServerSocket(0, 1, loopback))
-                    listener.soTimeout = 8000
-                    startGuest(listener.localPort)
-                    track(listener.accept()).also { listener.close() }
-                }
+                val local =
+                    if (hostPort != null) {
+                        track(Socket()).apply { connect(InetSocketAddress(loopback, hostPort), 5000) }
+                    } else {
+                        val listener = track(ServerSocket(0, 1, loopback))
+                        listener.soTimeout = 8000
+                        startGuest(listener.localPort)
+                        track(listener.accept()).also { listener.close() }
+                    }
                 local.tcpNoDelay = true
                 thread(name = "room-upload", isDaemon = true) {
                     try {

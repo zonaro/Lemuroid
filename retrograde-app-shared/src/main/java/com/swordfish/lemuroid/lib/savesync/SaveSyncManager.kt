@@ -5,30 +5,52 @@ import android.content.Context
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
-abstract class SaveSyncManager {
-    data class RemoteSave(val id: String, val name: String, val bytes: Long)
-    open val canBrowseCloud = false
-    open fun listCloudSaves(): List<RemoteSave> = emptyList()
-    open fun exportCloudSave(save: RemoteSave, output: java.io.OutputStream): Unit = error("Sem integração de nuvem")
+interface SaveSyncManager {
+    data class RemoteSave(
+        val id: String,
+        val name: String,
+        val bytes: Long,
+    )
 
-    abstract fun getProvider(): String
+    val canBrowseCloud: Boolean get() = false
 
-    abstract fun getSettingsActivity(): Class<out Activity>?
+    fun listCloudSaves(): List<RemoteSave> = emptyList()
 
-    abstract fun isSupported(): Boolean
+    fun exportCloudSave(
+        save: RemoteSave,
+        output: java.io.OutputStream,
+    ): Unit = error("Sem integração de nuvem")
 
-    abstract fun isConfigured(): Boolean
+    fun getProvider(): String
 
-    abstract fun getLastSyncInfo(): String
+    fun getSettingsActivity(): Class<out Activity>?
 
-    abstract fun getConfigInfo(): String
+    fun isSupported(): Boolean
 
-    abstract fun sync(cores: Set<CoreID>): Flow<Int>
+    fun isConfigured(): Boolean
 
-    abstract fun computeSavesSpace(): String
+    fun getLastSyncInfo(): String
 
-    abstract fun computeStatesSpace(core: CoreID): String
+    fun getConfigInfo(): String
+
+    fun sync(cores: Set<CoreID>): Flow<Int>
+
+    fun computeSavesSpace(): String
+
+    fun computeStatesSpace(core: CoreID): String
+
+    /** Only an accessible, selected folder can be empty. Propagate read failures to the launcher. */
+    suspend fun isSaveFolderEmpty(): Boolean = false
+
+    fun isSrmSyncEnabled(): Boolean = false
+
+    fun syncSrm(cores: Set<CoreID>): Flow<Int> = emptyFlow()
+
+    fun uploadSrmOnExit(cores: Set<CoreID>): Int = 0
+
+    fun checkSrmBeforePlay(cores: Set<CoreID>): SrmVersionCheck = SrmVersionCheck.UP_TO_DATE
 
     fun getDisplayNameForCore(
         context: Context,

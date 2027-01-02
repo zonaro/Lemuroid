@@ -2,8 +2,10 @@ package com.swordfish.lemuroid.app.mobile.feature.settings.device
 
 internal const val DRIVING_MODE = "gearhead:driving_mode_settings_enabled"
 
-internal fun isSwitch(key: String, value: String?): Boolean =
-    (key == "hdmi_enable_status" || key == DRIVING_MODE) && value in setOf("0", "1")
+internal fun isSwitch(
+    key: String,
+    value: String?,
+): Boolean = (key == "hdmi_enable_status" || key == DRIVING_MODE) && value in setOf("0", "1")
 
 internal fun readSetting(read: () -> String?): String? =
     try {

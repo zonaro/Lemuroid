@@ -34,16 +34,19 @@ fun DeviceSettingsScreen(
     val context = LocalContext.current
     val values by viewModel.values.collectAsState()
     var writable by remember { mutableStateOf(false) }
+
     fun notifyUser(message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
     fun refresh() {
         writable = viewModel.canWriteSystemSettings()
         viewModel.refresh()
     }
     androidx.compose.runtime.LaunchedEffect(viewModel) { refresh() }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        refresh()
-        if (!writable) notifyUser(R.string.cleanrom_read_only)
-    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            refresh()
+            if (!writable) notifyUser(R.string.cleanrom_read_only)
+        }
     val native = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
     LemuroidScaffold(
         navController = navController,
@@ -62,22 +65,23 @@ fun DeviceSettingsScreen(
                 }) { Text(stringResource(R.string.device_settings_title_grant_write_settings)) }
             }
             values.forEach { (key, raw) ->
-                val label = when (key) {
-                    "hdmi_enable_status" -> R.string.device_settings_title_hdmi_enable
-                    "hdmi_cable_plugged" -> R.string.cleanrom_cable
-                    "hdmi_deep_color" -> R.string.cleanrom_depth
-                    "hdmi_color_space" -> R.string.cleanrom_space
-                    "hdmi_video_scale" -> R.string.cleanrom_scale
-                    "hdmi_video_resolution" -> R.string.device_settings_title_hdmi_video_resolution
-                    "show_netspeed" -> R.string.device_settings_title_net_speed
-                    "show_percentage" -> R.string.device_settings_title_battery_percentage
-                    "display_density_forced" -> R.string.device_settings_title_display_density
-                    "ui_night_mode" -> R.string.device_settings_title_night_mode
-                    "double_tap_to_wake" -> R.string.device_settings_title_double_tap_wake
-                    "wake_gesture_enabled" -> R.string.device_settings_title_wake_gesture
-                    DRIVING_MODE -> R.string.cleanrom_driving
-                    else -> null
-                }
+                val label =
+                    when (key) {
+                        "hdmi_enable_status" -> R.string.device_settings_title_hdmi_enable
+                        "hdmi_cable_plugged" -> R.string.cleanrom_cable
+                        "hdmi_deep_color" -> R.string.cleanrom_depth
+                        "hdmi_color_space" -> R.string.cleanrom_space
+                        "hdmi_video_scale" -> R.string.cleanrom_scale
+                        "hdmi_video_resolution" -> R.string.device_settings_title_hdmi_video_resolution
+                        "show_netspeed" -> R.string.device_settings_title_net_speed
+                        "show_percentage" -> R.string.device_settings_title_battery_percentage
+                        "display_density_forced" -> R.string.device_settings_title_display_density
+                        "ui_night_mode" -> R.string.device_settings_title_night_mode
+                        "double_tap_to_wake" -> R.string.device_settings_title_double_tap_wake
+                        "wake_gesture_enabled" -> R.string.device_settings_title_wake_gesture
+                        DRIVING_MODE -> R.string.cleanrom_driving
+                        else -> null
+                    }
                 Text(
                     if (label == null) key.replace('_', ' ') else stringResource(label),
                     Modifier.fillMaxWidth().padding(top = 14.dp),

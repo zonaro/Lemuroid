@@ -1,11 +1,11 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.CancellationException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CancellationException
 
 class DownloadCopyTest {
     @Test

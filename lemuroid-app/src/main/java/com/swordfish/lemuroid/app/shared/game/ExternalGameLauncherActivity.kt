@@ -84,17 +84,18 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
         waitPendingOperations()
 
         val uri = requireNotNull(intent.data)
-        val game = when (uri.scheme) {
-            "jolven", "lemuroid" -> {
-                require(uri.host == packageName && uri.pathSegments.take(2) == listOf("play-game", "id"))
-                retrogradeDatabase.gameDao().selectById(requireNotNull(uri.lastPathSegment?.toIntOrNull()))
-            }
-            "file", "content" -> {
-                require(intent.action == Intent.ACTION_VIEW)
-                ExternalRomMatcher.findGame(this, retrogradeDatabase, uri)
-            }
-            else -> null
-        } ?: error("Game missing or ambiguous")
+        val game =
+            when (uri.scheme) {
+                "jolven", "lemuroid" -> {
+                    require(uri.host == packageName && uri.pathSegments.take(2) == listOf("play-game", "id"))
+                    retrogradeDatabase.gameDao().selectById(requireNotNull(uri.lastPathSegment?.toIntOrNull()))
+                }
+                "file", "content" -> {
+                    require(intent.action == Intent.ACTION_VIEW)
+                    ExternalRomMatcher.findGame(this, retrogradeDatabase, uri)
+                }
+                else -> null
+            } ?: error("Game missing or ambiguous")
 
         delay(animationDuration().toLong())
 

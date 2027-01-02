@@ -29,7 +29,9 @@ class StorageProviderRegistry(
     providers: Set<StorageProvider>,
 ) {
     val providers: Set<StorageProvider> =
-        providers + com.swordfish.lemuroid.lib.storage.smb.SmbStorageProvider(context.applicationContext)
+        providers +
+            com.swordfish.lemuroid.lib.storage.smb
+                .SmbStorageProvider(context.applicationContext)
 
     companion object {
         const val PREF_NAME = "storage_providers"

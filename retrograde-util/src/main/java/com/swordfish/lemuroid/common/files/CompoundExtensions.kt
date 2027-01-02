@@ -11,7 +11,8 @@ object CompoundExtensions {
         compound.firstOrNull { fileName.lowercase().endsWith(".$it") } ?: FileUtils.extractExtension(fileName)
 
     fun discard(fileName: String): String =
-        compound.firstOrNull { fileName.lowercase().endsWith(".$it") }
+        compound
+            .firstOrNull { fileName.lowercase().endsWith(".$it") }
             ?.let { fileName.dropLast(it.length + 1) }
             ?: FileUtils.discardExtension(fileName)
 }

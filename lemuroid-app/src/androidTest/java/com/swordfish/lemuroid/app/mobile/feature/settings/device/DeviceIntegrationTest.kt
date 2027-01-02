@@ -5,8 +5,8 @@ import android.provider.Settings
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.swordfish.lemuroid.common.kotlin.committedSaveInfo
-import com.swordfish.lemuroid.common.kotlin.readCommittedSave
 import com.swordfish.lemuroid.common.kotlin.readBytesUncompressedAtomic
+import com.swordfish.lemuroid.common.kotlin.readCommittedSave
 import com.swordfish.lemuroid.common.kotlin.writeBytesCompressedAtomic
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,7 +38,14 @@ class DeviceIntegrationTest {
         }
         assertEquals(13, model.values.value.size)
         assertEquals(Settings.System.canWrite(app), model.canWriteSystemSettings())
-        Log.i("JolvenTest", "CleanROM: readable=${model.values.value.values.count { it != null }}, resolves=${app.cleanRomAvailable()}")
+        val readable =
+            model.values.value
+                .values
+                .count { it != null }
+        Log.i(
+            "JolvenTest",
+            "CleanROM: readable=$readable, resolves=${app.cleanRomAvailable()}",
+        )
         var launched = false
         instrumentation.runOnMainSync {
             app.openCleanRom { intent ->
@@ -47,6 +54,29 @@ class DeviceIntegrationTest {
             }
         }
         assertTrue("Only generic Android settings available", launched)
+    }
+
+    @Test
+    fun refusesWriteWithoutPermission() {
+        val model = DeviceSettingsViewModel(app, DeviceSettingsDetector())
+        if (!model.isSupported) {
+            assertFalse(model.canWriteSystemSettings())
+            return
+        }
+        if (model.canWriteSystemSettings()) {
+            // Com a permissão concedida, a gravação é feita pelo próprio app. O teste de
+            // instrumentação roda no processo do runner, então a lógica de escrita é
+            // validada em DeviceSettingsWriteTest com leituras/escritas controladas.
+            Log.i("JolvenTest", "WRITE_SETTINGS granted; write logic covered by unit test")
+            return
+        }
+        for (key in listOf(DRIVING_MODE, "hdmi_enable_status")) {
+            val original = Settings.System.getString(app.contentResolver, key) ?: continue
+            if (isSwitch(key, original)) {
+                assertFalse("write must be refused without WRITE_SETTINGS: $key", model.toggle(key, original))
+                assertEquals(original, Settings.System.getString(app.contentResolver, key))
+            }
+        }
     }
 
     @Test

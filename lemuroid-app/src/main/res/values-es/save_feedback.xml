@@ -1,4 +1,16 @@
 <resources>
     <string name="jolven_save_failed">Error al guardar. Comprueba el espacio disponible y vuelve a intentarlo.</string>
     <string name="jolven_state_failed">No se pudo capturar el estado automático. Se continuará guardando el cartucho.</string>
+    <string name="save_sync_empty_title">Carpeta de sincronización sin partidas</string>
+    <string name="save_sync_empty_message">Es posible que la aplicación de sincronización aún esté copiando las partidas. Si juegas ahora, Jolven solo usará las partidas de este dispositivo.</string>
+    <string name="save_sync_unavailable_title">Sin acceso a la carpeta de sincronización</string>
+    <string name="save_sync_unavailable_message">Comprueba la conexión o vuelve a seleccionar la carpeta en los ajustes. Si juegas ahora, Jolven solo usará las partidas de este dispositivo.</string>
+    <string name="save_sync_wait">Esperar</string>
+    <string name="save_sync_retry">Reintentar</string>
+    <string name="save_sync_play">Jugar de todos modos</string>
+    <string name="save_sync_waiting">Jolven volverá a comprobar la carpeta de sincronización en %1$d segundos.</string>
+    <string name="save_sync_smb">Usar el NAS para las partidas: %1$s</string>
+    <string name="save_sync_smb_summary">Usar este recurso SMB en lugar de %1$s. Si cambian ambas copias, Jolven usa la versión del NAS y guarda la copia local en sync-previous.</string>
+    <string name="save_sync_smb_last">Última sincronización con el NAS: %1$s</string>
+    <string name="save_sync_smb_failed">Se interrumpió la sincronización con el NAS. Comprueba la conexión y el permiso de escritura y vuelve a intentarlo.</string>
 </resources>

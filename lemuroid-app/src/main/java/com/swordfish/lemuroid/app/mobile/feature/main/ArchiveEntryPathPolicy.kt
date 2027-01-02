@@ -30,7 +30,10 @@ object ArchiveEntryPathPolicy {
         return normalized
     }
 
-    fun safeDestination(destination: String, entryName: String): File? {
+    fun safeDestination(
+        destination: String,
+        entryName: String,
+    ): File? {
         val root = File(destination).canonicalFile
         val normalized = normalizeEntryName(entryName) ?: return null
         val output = File(root, normalized).canonicalFile
@@ -38,7 +41,9 @@ object ArchiveEntryPathPolicy {
     }
 }
 
-internal class ArchiveExtractionException(message: String) : IOException(message)
+internal class ArchiveExtractionException(
+    message: String,
+) : IOException(message)
 
 internal class ArchiveExtractionBudget {
     private val seenEntries = mutableSetOf<String>()
@@ -52,7 +57,10 @@ internal class ArchiveExtractionBudget {
     val progressTotal: Long
         get() = declaredBytes.takeIf { it > 0 } ?: -1L
 
-    fun register(entryName: String, declaredSize: Long) {
+    fun register(
+        entryName: String,
+        declaredSize: Long,
+    ) {
         if (!seenEntries.add(entryName)) {
             throw ArchiveExtractionException("Duplicate archive entry: $entryName")
         }
@@ -63,31 +71,48 @@ internal class ArchiveExtractionBudget {
             throw ArchiveExtractionException("Invalid size for archive entry: $entryName")
         }
         if (declaredSize > ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES) {
-            throw ArchiveExtractionException("Archive entry exceeds the ${ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES}-byte limit: $entryName")
+            throw ArchiveExtractionException(
+                "Archive entry exceeds the ${ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES}-byte limit: $entryName",
+            )
         }
 
         val knownSize = declaredSize.coerceAtLeast(0L)
         if (declaredBytes > ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES - knownSize) {
-            throw ArchiveExtractionException("Archive exceeds the ${ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES}-byte uncompressed limit")
+            throw ArchiveExtractionException(
+                "Archive exceeds the ${ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES}-byte uncompressed limit",
+            )
         }
         entryCount++
         declaredBytes += knownSize
     }
 
-    fun consume(entryName: String, entryBytes: Long, declaredSize: Long, delta: Int) {
+    fun consume(
+        entryName: String,
+        entryBytes: Long,
+        declaredSize: Long,
+        delta: Int,
+    ) {
         if (entryBytes > ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES) {
-            throw ArchiveExtractionException("Archive entry exceeds the ${ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES}-byte limit: $entryName")
+            throw ArchiveExtractionException(
+                "Archive entry exceeds the ${ArchiveEntryPathPolicy.MAX_ENTRY_UNCOMPRESSED_BYTES}-byte limit: $entryName",
+            )
         }
         if (declaredSize >= 0L && entryBytes > declaredSize) {
             throw ArchiveExtractionException("Archive entry produced more data than declared: $entryName")
         }
         if (writtenBytes > ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES - delta) {
-            throw ArchiveExtractionException("Archive exceeds the ${ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES}-byte uncompressed limit")
+            throw ArchiveExtractionException(
+                "Archive exceeds the ${ArchiveEntryPathPolicy.MAX_TOTAL_UNCOMPRESSED_BYTES}-byte uncompressed limit",
+            )
         }
         writtenBytes += delta
     }
 
-    fun finish(entryName: String, entryBytes: Long, declaredSize: Long) {
+    fun finish(
+        entryName: String,
+        entryBytes: Long,
+        declaredSize: Long,
+    ) {
         if (declaredSize >= 0L && entryBytes != declaredSize) {
             throw ArchiveExtractionException(
                 "Archive entry size mismatch for $entryName: read $entryBytes bytes, expected $declaredSize",

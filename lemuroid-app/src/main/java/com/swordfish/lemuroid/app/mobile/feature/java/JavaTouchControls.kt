@@ -6,20 +6,20 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -33,16 +33,16 @@ import androidx.compose.ui.unit.dp
 import com.soujoaomoraes.cartridge.j2me.ScreenKeys
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
-import com.swordfish.touchinput.radial.ui.LemuroidButtonPressFeedback
-import com.swordfish.touchinput.controller.R as TouchR
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.layouts.J2MELeft
 import com.swordfish.touchinput.radial.layouts.J2MERight
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
+import com.swordfish.touchinput.radial.ui.LemuroidButtonPressFeedback
 import gg.padkit.PadKit
 import gg.padkit.config.HapticFeedbackType
 import javax.microedition.shell.MicroActivity
+import com.swordfish.touchinput.controller.R as TouchR
 
 /**
  * Cartridge (spec 0014): põe o controle de toque do Cartridge (A + "123") por cima da tela de jogo do
@@ -51,6 +51,7 @@ import javax.microedition.shell.MicroActivity
  */
 object JavaTouchControls : Application.ActivityLifecycleCallbacks {
     private const val TAG_KEY = 0x0C47_0014
+
     // Deitado, cada lado não passa disso: a área de toque da PadKit é o retângulo inteiro.
     private const val MAX_SIDE_WIDTH_DP = 230
     private const val SIDE_HEIGHT_RATIO = 1.3f
@@ -93,7 +94,12 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
                     digits.value = !digits.value
                     activity.setDpadAsDigits(digits.value)
                     JavaGameMenu.setDpadDigits(activity, digits.value)
-                    val message = if (digits.value) R.string.cartridge_java_dpad_digits else R.string.cartridge_java_dpad_arrows
+                    val message =
+                        if (digits.value) {
+                            R.string.cartridge_java_dpad_digits
+                        } else {
+                            R.string.cartridge_java_dpad_arrows
+                        }
                     Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
                 },
             )
@@ -115,8 +121,16 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
                 )
             }
         }
-        val left = addSide(container, Gravity.BOTTOM or Gravity.START) { Side(input, left = true, numpad = false, digits = digits.value) }
-        val right = addSide(container, Gravity.BOTTOM or Gravity.END) { Side(input, left = false, numpad = numpad.value, digits = false) }
+        val left =
+            addSide(
+                container,
+                Gravity.BOTTOM or Gravity.START,
+            ) { Side(input, left = true, numpad = false, digits = digits.value) }
+        val right =
+            addSide(
+                container,
+                Gravity.BOTTOM or Gravity.END,
+            ) { Side(input, left = false, numpad = numpad.value, digits = false) }
         // A tela do jogo fica fora do controle: em pé, acima dele; deitado, entre os dois lados.
         val updateArea = {
             if (left.width > 0 && right.width > 0) {
@@ -193,8 +207,11 @@ object JavaTouchControls : Application.ActivityLifecycleCallbacks {
         PadKit(
             modifier =
                 Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .size(width, height),
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                        ),
+                    ).size(width, height),
             onInputEvents = { input.handle(it) },
             hapticFeedbackType = HapticFeedbackType.PRESS,
         ) {

@@ -17,7 +17,6 @@ import java.io.InputStream
 class BiosManager(
     private val directoriesManager: DirectoriesManager,
 ) {
-
     fun getMissingBiosFiles(
         coreConfig: SystemCoreConfig,
         game: Game,
@@ -42,9 +41,10 @@ class BiosManager(
         Timber.d("Required regional files for game: $requiredRegionalFiles")
 
         val systemDirectory = directoriesManager.getSystemDirectory()
-        val requiredFiles = coreConfig.requiredBIOS
-            .filter { requirement -> requirement.alternatives.none { File(systemDirectory, it).isFile } }
-            .flatMap { it.alternatives }
+        val requiredFiles =
+            coreConfig.requiredBIOS
+                .filter { requirement -> requirement.alternatives.none { File(systemDirectory, it).isFile } }
+                .flatMap { it.alternatives }
 
         return (requiredFiles + requiredRegionalFiles)
             .filter { !File(systemDirectory, it).isFile }
@@ -234,6 +234,9 @@ class BiosManager(
         private val crcLookup = SUPPORTED_BIOS.associateByNotNull { it.externalCRC32 }
         private val nameLookup = SUPPORTED_BIOS.associateByNotNull { it.externalName }
 
-        internal fun findBios(crc: String?, name: String): Bios? = crcLookup[crc] ?: nameLookup[name] ?: CartridgeBios.findByName(name)
+        internal fun findBios(
+            crc: String?,
+            name: String,
+        ): Bios? = crcLookup[crc] ?: nameLookup[name] ?: CartridgeBios.findByName(name)
     }
 }

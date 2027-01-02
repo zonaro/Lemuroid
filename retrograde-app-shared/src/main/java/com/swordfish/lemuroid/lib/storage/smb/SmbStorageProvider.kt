@@ -4,9 +4,11 @@ package com.swordfish.lemuroid.lib.storage.smb
 import android.content.Context
 import android.net.Uri
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.swordfish.lemuroid.common.files.CompoundExtensions
 import com.swordfish.lemuroid.common.kotlin.extractEntryToFile
 import com.swordfish.lemuroid.common.kotlin.writeToFile
 import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.covers.Pico8ArtScanner
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.storage.BaseStorageFile
@@ -16,14 +18,13 @@ import com.swordfish.lemuroid.lib.storage.StorageProvider
 import com.swordfish.lemuroid.lib.storage.local.DocumentFileParser
 import com.swordfish.lemuroid.lib.storage.local.GameCacheUtils
 import com.swordfish.lemuroid.lib.storage.local.StorageAccessFrameworkProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import timber.log.Timber
 
 /**
  * Games library on a network share (SMB), used instead of the local folder when it is the chosen source
@@ -31,7 +32,9 @@ import timber.log.Timber
  * file descriptor (e.g. PCSX ReARMed) read games straight from the share ([SmbProxyFile]); for the others they are
  * copied to the cache before playing.
  */
-class SmbStorageProvider(private val context: Context) : StorageProvider {
+class SmbStorageProvider(
+    private val context: Context,
+) : StorageProvider {
     override val id: String = "smb"
 
     override val name: String = "SMB / NAS"
@@ -63,16 +66,18 @@ class SmbStorageProvider(private val context: Context) : StorageProvider {
             while (directories.isNotEmpty()) {
                 check(++visited <= 10000) { "Limite de diretórios SMB" }
                 val directory = directories.removeAt(0)
-                val entries = share(config).list(directory).filter {
-                    !it.name.startsWith(".") && it.name.none { ch -> ch == '/' || ch == '\\' || ch.code < 32 }
-                }
+                val entries =
+                    share(config).list(directory).filter {
+                        !it.name.startsWith(".") && it.name.none { ch -> ch == '/' || ch == '\\' || ch.code < 32 }
+                    }
 
                 // Consoles that the app doesn't support (e.g. PS2) and PC games are not entered.
                 directories += entries.filter { it.isDirectory && it.name != "@eaDir" }.map { it.path }
                 // Folders on a network share often have other things too (e.g. PC games): those files are skipped
                 // without reading them, since each file read goes through the network.
+                val hasCarts = entries.any { !it.isDirectory && Pico8ArtScanner.isPico8Cart(it.name) }
                 emit(
-                    entries.filter { !it.isDirectory && isScannable(it.name) }.map {
+                    entries.filter { !it.isDirectory && isScannable(it.name, hasCarts) }.map {
                         val uri = buildUri(config, it.path)
                         BaseStorageFile(
                             name = it.name,
@@ -86,9 +91,10 @@ class SmbStorageProvider(private val context: Context) : StorageProvider {
         }
     }
 
-    override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? {
-        return DocumentFileParser.parseDocumentFile(context, baseStorageFile) { getInputStream(it) }
-    }
+    override fun getStorageFile(baseStorageFile: BaseStorageFile): StorageFile? =
+        DocumentFileParser.parseDocumentFile(context, baseStorageFile) {
+            getInputStream(it)
+        }
 
     override fun getInputStream(uri: Uri): InputStream? {
         val config = configStore.load() ?: return null
@@ -104,12 +110,15 @@ class SmbStorageProvider(private val context: Context) : StorageProvider {
         val uri = Uri.parse(game.fileUri)
         val current = requireConfig()
         require(uri.authority == current.server.trim() && uri.pathSegments.firstOrNull() == current.shareName)
-        require((listOf(game.fileName) + dataFiles.map { it.fileName }).all {
-            it.isNotBlank() && it != "." && it != ".." && !it.contains('/') && !it.contains('\\')
-        })
+        require(
+            (listOf(game.fileName) + dataFiles.map { it.fileName }).all {
+                it.isNotBlank() && it != "." && it != ".." && !it.contains('/') && !it.contains('\\')
+            },
+        )
         val cacheKey = "$SMB_CACHE_SUBFOLDER/${game.id}"
-        val isZipped = uri.lastPathSegment?.endsWith(".zip", ignoreCase = true) == true &&
-            uri.lastPathSegment != game.fileName
+        val isZipped =
+            uri.lastPathSegment?.endsWith(".zip", ignoreCase = true) == true &&
+                uri.lastPathSegment != game.fileName
 
         if (isZipped && dataFiles.isEmpty()) {
             val cacheFile = GameCacheUtils.getCacheFileForGame(cacheKey, context, game)
@@ -206,15 +215,24 @@ class SmbStorageProvider(private val context: Context) : StorageProvider {
                 .toSet()
         }
 
-        private fun isScannable(name: String): Boolean =
-            name.substringAfterLast('.', "").lowercase() in SCANNABLE_EXTENSIONS
+        private fun isScannable(
+            name: String,
+            hasCarts: Boolean,
+        ): Boolean =
+            CompoundExtensions.extension(name) in SCANNABLE_EXTENSIONS ||
+                (hasCarts && name.endsWith(".lua", ignoreCase = true))
 
         /** "smb://server/share/folder/file" for a [path] inside the share of the [config]. */
         fun buildUri(
             config: SmbConfig,
             path: String,
         ): Uri {
-            val builder = Uri.Builder().scheme(SCHEME).authority(config.server.trim()).appendPath(config.shareName)
+            val builder =
+                Uri
+                    .Builder()
+                    .scheme(SCHEME)
+                    .authority(config.server.trim())
+                    .appendPath(config.shareName)
             path.split(SmbConfig.SMB_SEPARATOR).filter { it.isNotEmpty() }.forEach { builder.appendPath(it) }
             return builder.build()
         }

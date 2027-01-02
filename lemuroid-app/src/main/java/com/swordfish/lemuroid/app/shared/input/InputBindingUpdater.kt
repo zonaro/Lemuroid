@@ -52,7 +52,10 @@ class InputBindingUpdater(
         return save(event.device, released.first)
     }
 
-    private fun save(device: InputDevice, code: Int): Boolean {
+    private fun save(
+        device: InputDevice,
+        code: Int,
+    ): Boolean {
         if (!saved) {
             saved = true
             GlobalScope.launch {

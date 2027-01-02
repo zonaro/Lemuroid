@@ -7,18 +7,18 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
-import android.util.Log
 import android.text.util.Linkify
+import android.util.Log
 import android.view.Gravity
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.soujoaomoraes.cartridge.j2me.JavaGameInstaller
 import com.soujoaomoraes.cartridge.j2me.M3gModule
-import com.swordfish.lemuroid.lib.bios.CartridgeBios
-import dalvik.system.DexClassLoader
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import dalvik.system.DexClassLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,9 +100,13 @@ class JavaGameActivity : ComponentActivity() {
     }
 
     private sealed interface Prepared {
-        data class Ready(val appDir: File) : Prepared
+        data class Ready(
+            val appDir: File,
+        ) : Prepared
 
-        data class Failed(val message: Int) : Prepared
+        data class Failed(
+            val message: Int,
+        ) : Prepared
     }
 
     private fun prepare(

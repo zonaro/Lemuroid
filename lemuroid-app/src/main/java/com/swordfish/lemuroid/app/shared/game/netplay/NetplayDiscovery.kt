@@ -44,7 +44,11 @@ object NetplayDiscovery {
     private const val SERVICE_TYPE = "_cartridge._tcp."
     private const val ATTRIBUTE_GAME = "game"
 
-    data class Found(val name: String, val address: String, val port: Int)
+    data class Found(
+        val name: String,
+        val address: String,
+        val port: Int,
+    )
 
     class Registration(
         private val manager: NsdManager,
@@ -209,7 +213,9 @@ object NetplayDiscovery {
     /** O endereço deste celular na rede local (Wi-Fi ou roteador do celular), para mostrar ao dono. */
     fun localAddress(): String? =
         runCatching {
-            NetworkInterface.getNetworkInterfaces().toList()
+            NetworkInterface
+                .getNetworkInterfaces()
+                .toList()
                 .filter { it.isUp && !it.isLoopback }
                 .flatMap { it.inetAddresses.toList() }
                 .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }

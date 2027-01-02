@@ -3,9 +3,9 @@ package com.swordfish.lemuroid.lib.core
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.SystemID
-import java.security.InvalidParameterException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.security.InvalidParameterException
 
 class CoreVariablesManager(
     private val sharedPreferences: SharedPreferencesProvider,

@@ -67,11 +67,11 @@ class ActivateExternalDirectoryActivity : Activity() {
         sharedPreferences.edit().putString(preferenceKey, uri.toString()).commit()
     }
 
-    private fun getRomsDirectoryUri(): Uri? {
-        return SharedPreferencesHelper.getLegacySharedPreferences(this)
+    private fun getRomsDirectoryUri(): Uri? =
+        SharedPreferencesHelper
+            .getLegacySharedPreferences(this)
             .getString(getString(com.swordfish.lemuroid.lib.R.string.pref_key_extenral_folder), null)
             ?.let { Uri.parse(it) }
-    }
 
     companion object {
         private const val REQUEST_CODE_PICK_FOLDER = 1

@@ -51,8 +51,7 @@ class RumbleManager(
                     .onStart { stopAllVibrators(vibrators) }
                     .onCompletion { stopAllVibrators(vibrators) }
                     .flowOn(rumbleContext)
-            }
-            .safeCollect { }
+            }.safeCollect { }
     }
 
     private fun stopAllVibrators(vibrators: RumbleVibrators) {
@@ -64,11 +63,12 @@ class RumbleManager(
     private suspend fun getVibrators(gamePads: List<InputDevice>): RumbleVibrators {
         val destination = settingsManager.rumbleDestination()
         val systemVibrator = deviceVibrator.takeIf { it.hasVibrator() }
-        val controllerVibrators = if (destination == RumbleDestination.DEVICE) {
-            emptyList()
-        } else {
-            gamePads.map { it.getSupportedVibrator() }
-        }
+        val controllerVibrators =
+            if (destination == RumbleDestination.DEVICE) {
+                emptyList()
+            } else {
+                gamePads.map { it.getSupportedVibrator() }
+            }
 
         return RumbleVibrators(destination, controllerVibrators, systemVibrator)
     }
@@ -78,17 +78,19 @@ class RumbleManager(
         private val controllerVibrators: List<Vibrator?>,
         private val deviceVibrator: Vibrator?,
     ) {
-        fun forPort(port: Int): Vibrator? = when (destination) {
-            RumbleDestination.AUTO -> controllerVibrators.getOrNull(port) ?: deviceVibrator
-            RumbleDestination.CONTROLLER -> controllerVibrators.getOrNull(port)
-            RumbleDestination.DEVICE -> deviceVibrator
-        }
+        fun forPort(port: Int): Vibrator? =
+            when (destination) {
+                RumbleDestination.AUTO -> controllerVibrators.getOrNull(port) ?: deviceVibrator
+                RumbleDestination.CONTROLLER -> controllerVibrators.getOrNull(port)
+                RumbleDestination.DEVICE -> deviceVibrator
+            }
 
-        fun all(): List<Vibrator> = when (destination) {
-            RumbleDestination.AUTO -> controllerVibrators + deviceVibrator
-            RumbleDestination.CONTROLLER -> controllerVibrators
-            RumbleDestination.DEVICE -> listOf(deviceVibrator)
-        }.filterNotNull().distinct()
+        fun all(): List<Vibrator> =
+            when (destination) {
+                RumbleDestination.AUTO -> controllerVibrators + deviceVibrator
+                RumbleDestination.CONTROLLER -> controllerVibrators
+                RumbleDestination.DEVICE -> listOf(deviceVibrator)
+            }.filterNotNull().distinct()
     }
 
     private fun InputDevice.getSupportedVibrator(): Vibrator? {
@@ -103,8 +105,7 @@ class RumbleManager(
     }
 
     @Suppress("DEPRECATION")
-    private fun InputDevice.getLegacySupportedVibrator(): Vibrator? =
-        vibrator.takeIf { it.hasVibrator() }
+    private fun InputDevice.getLegacySupportedVibrator(): Vibrator? = vibrator.takeIf { it.hasVibrator() }
 
     private fun vibrate(
         vibrator: Vibrator?,

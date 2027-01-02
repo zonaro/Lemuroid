@@ -137,7 +137,10 @@ data class GameSystem(
                     listOf(
                         SystemCoreConfig(
                             CoreID.SNES9X,
-                            exposedSettings = listOf(ExposedSetting("snes9x_overscan", R.string.setting_snes9x_overscan)),
+                            exposedSettings =
+                                listOf(
+                                    ExposedSetting("snes9x_overscan", R.string.setting_snes9x_overscan),
+                                ),
                             defaultSettings = listOf(CoreVariable("snes9x_overscan", "auto")),
                             controllerConfigs =
                                 hashMapOf(
@@ -509,10 +512,11 @@ data class GameSystem(
                         ),
                         SystemCoreConfig(
                             CoreID.TGBDUAL,
-                            controllerConfigs = hashMapOf(
-                                0 to arrayListOf(ControllerConfigs.GB),
-                                1 to arrayListOf(ControllerConfigs.GB),
-                            ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.GB),
+                                    1 to arrayListOf(ControllerConfigs.GB),
+                                ),
                             defaultSettings = listOf(CoreVariable("tgbdual_gblink_enable", "enabled")),
                             statesSupported = false,
                             supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
@@ -583,10 +587,11 @@ data class GameSystem(
                         ),
                         SystemCoreConfig(
                             CoreID.TGBDUAL,
-                            controllerConfigs = hashMapOf(
-                                0 to arrayListOf(ControllerConfigs.GB),
-                                1 to arrayListOf(ControllerConfigs.GB),
-                            ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.GB),
+                                    1 to arrayListOf(ControllerConfigs.GB),
+                                ),
                             defaultSettings = listOf(CoreVariable("tgbdual_gblink_enable", "enabled")),
                             statesSupported = false,
                             supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
@@ -812,6 +817,34 @@ data class GameSystem(
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
                         ),
+                        SystemCoreConfig(
+                            CoreID.SWANSTATION,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    1 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    2 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    3 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                ),
+                            rumbleSupported = true,
+                            supportsLibretroVFS = true,
+                        ),
                     ),
                     uniqueExtensions = listOf(),
                     supportedExtensions = listOf("iso", "pbp", "chd", "cue", "m3u"),
@@ -834,15 +867,20 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting("armsx2_upscale", R.string.setting_armsx2_upscale),
-                                    ExposedSetting("armsx2_blending_accuracy", R.string.setting_armsx2_blending_accuracy),
+                                    ExposedSetting(
+                                        "armsx2_blending_accuracy",
+                                        R.string.setting_armsx2_blending_accuracy,
+                                    ),
                                 ),
-                            controllerConfigs = hashMapOf(
-                                0 to arrayListOf(ControllerConfigs.PSX_DUALSHOCK),
-                            ),
-                            defaultSettings = listOf(
-                                CoreVariable("armsx2_renderer", "OpenGL"),
-                                CoreVariable("armsx2_aspect_ratio", "Stretch"),
-                            ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.PSX_DUALSHOCK),
+                                ),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("armsx2_renderer", "OpenGL"),
+                                    CoreVariable("armsx2_aspect_ratio", "Stretch"),
+                                ),
                             requiredBIOS =
                                 listOf(
                                     BiosRequirement(
@@ -863,11 +901,12 @@ data class GameSystem(
                     ),
                     uniqueExtensions = listOf(),
                     supportedExtensions = listOf("iso", "chd", "cso", "cue", "m3u"),
-                    scanOptions = ScanOptions(
-                        scanByFileName = false,
-                        scanByUniqueExtension = false,
-                        scanByPathAndSupportedExtensions = true,
-                    ),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
                     hasMultiDiskSupport = true,
                     fastForwardSupport = false,
                 ),

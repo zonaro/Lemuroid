@@ -73,22 +73,23 @@ class TouchControllerSettingsManager(
             )
         val key = getPreferenceString(touchControllerID, orientation)
         val legacyKey = legacyPreferenceString(touchControllerID, orientation)
-        return changes().map {
-            val stored = sharedPreferences.getString(if (sharedPreferences.contains(key)) key else legacyKey, null)
-            val settings = decodeSettings(stored) ?: defaults
-            if (settings.useSharedAppearance) {
-                val appearance = readAppearance()
-                settings.copy(
-                    scale = appearance.scale,
-                    opacity = appearance.opacity,
-                    transparentBackground = appearance.transparentBackground,
-                    skin = appearance.skin,
-                    overlay = appearance.overlay,
-                )
-            } else {
-                settings
-            }
-        }.distinctUntilChanged()
+        return changes()
+            .map {
+                val stored = sharedPreferences.getString(if (sharedPreferences.contains(key)) key else legacyKey, null)
+                val settings = decodeSettings(stored) ?: defaults
+                if (settings.useSharedAppearance) {
+                    val appearance = readAppearance()
+                    settings.copy(
+                        scale = appearance.scale,
+                        opacity = appearance.opacity,
+                        transparentBackground = appearance.transparentBackground,
+                        skin = appearance.skin,
+                        overlay = appearance.overlay,
+                    )
+                } else {
+                    settings
+                }
+            }.distinctUntilChanged()
     }
 
     fun observeAppearance(): Flow<Appearance> = changes().map { readAppearance() }.distinctUntilChanged()

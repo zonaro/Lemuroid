@@ -40,7 +40,10 @@ class PendingOperationsMonitor(
     fun anyOperationInProgress(): Flow<Boolean> = operationsInProgress(*Operation.entries.toTypedArray())
 
     fun anySaveOperationInProgress(): Flow<Boolean> =
-        operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC)
+        // A refused NAS connection can finish within the general progress indicator's debounce window.
+        activeOperations(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC)
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
 
     fun anyLibraryOperationInProgress(): Flow<Boolean> =
         operationsInProgress(Operation.LIBRARY_INDEX, Operation.CORE_UPDATE)

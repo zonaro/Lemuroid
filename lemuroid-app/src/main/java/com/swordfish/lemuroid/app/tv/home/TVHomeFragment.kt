@@ -2,9 +2,6 @@ package com.swordfish.lemuroid.app.tv.home
 
 import android.content.Context
 import android.content.Intent
-import com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity
-import com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity
-import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -22,6 +19,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity
+import com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity
+import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
@@ -87,7 +87,12 @@ class TVHomeFragment : BrowseSupportFragment() {
                             TVSettingType.FILES -> startActivity(Intent(requireContext(), ExplorerActivity::class.java))
                             TVSettingType.WEB -> startActivity(Intent(requireContext(), BrowserActivity::class.java))
                             TVSettingType.LIBRARY, TVSettingType.APPS, TVSettingType.ANDROID_GAMES ->
-                                startActivity(Intent(requireContext(), MainActivity::class.java).putExtra("tv_page", item.type.name))
+                                startActivity(
+                                    Intent(
+                                        requireContext(),
+                                        MainActivity::class.java,
+                                    ).putExtra("tv_page", item.type.name),
+                                )
                             TVSettingType.SETTINGS -> launchTVSettings()
                             TVSettingType.SHOW_ALL_FAVORITES -> launchFavorites()
                             TVSettingType.SAVE_SYNC ->
@@ -239,8 +244,13 @@ class TVHomeFragment : BrowseSupportFragment() {
                 add(TVSetting(TVSettingType.RESCAN, !indexInProgress))
             }
 
-            listOf(TVSettingType.LIBRARY, TVSettingType.ANDROID_GAMES, TVSettingType.APPS, TVSettingType.FILES, TVSettingType.WEB)
-                .forEach { add(TVSetting(it, true)) }
+            listOf(
+                TVSettingType.LIBRARY,
+                TVSettingType.ANDROID_GAMES,
+                TVSettingType.APPS,
+                TVSettingType.FILES,
+                TVSettingType.WEB,
+            ).forEach { add(TVSetting(it, true)) }
             add(TVSetting(TVSettingType.CHOOSE_DIRECTORY, !indexInProgress))
             add(TVSetting(TVSettingType.SETTINGS, !indexInProgress))
         }
@@ -252,7 +262,9 @@ class TVHomeFragment : BrowseSupportFragment() {
             TVHelper.hasAllFilesAccess() -> TVFolderPickerLauncher.pickFolder(context)
             else -> {
                 val message = getString(R.string.dialog_saf_not_found, directoriesManager.getInternalRomsDirectory())
-                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast
+                    .makeText(context, message, android.widget.Toast.LENGTH_LONG)
+                    .show()
             }
         }
     }

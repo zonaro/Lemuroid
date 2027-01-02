@@ -20,6 +20,7 @@ object StorageFilesMerger {
         removeInvalidBinCuePairs(allFiles, storageProvider)
         mergeM3UPlaylists(allFiles, storageProvider)
         removeInvalidM3UPlaylists(allFiles, storageProvider)
+        Pico8Multicart.merge(allFiles, BaseStorageFile::name, BaseStorageFile::path)
 
         return allFiles.map { GroupedStorageFiles(it.key, it.value) }
     }

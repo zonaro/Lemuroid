@@ -129,8 +129,7 @@ object SerialScanner {
                     header
                         .copyOfRange(it.offset, it.offset + it.numbers.size)
                         .contentEquals(it.numbers)
-                }
-                ?.systemID
+                }?.systemID
 
         openedStream.reset()
 
@@ -166,9 +165,7 @@ object SerialScanner {
     private fun extractInfoForPlayStationDisc(
         header: ByteArray,
         openedStream: InputStream,
-    ): DiskInfo {
-        return PlayStationDiscScanner.extractInfo(header, openedStream)!!
-    }
+    ): DiskInfo = PlayStationDiscScanner.extractInfo(header, openedStream)!!
 
     private fun extractInfoForGameCube(openedStream: InputStream): DiskInfo {
         val rawSerial = String(readByteArray(openedStream, ByteArray(6)), Charsets.US_ASCII)
@@ -233,7 +230,10 @@ object SerialScanner {
         return DiskInfo(finalSerial, SystemID.SEGACD)
     }
 
-    private fun extractInfoForPlayStation(openedStream: InputStream, systemID: SystemID): DiskInfo {
+    private fun extractInfoForPlayStation(
+        openedStream: InputStream,
+        systemID: SystemID,
+    ): DiskInfo {
         val headerSize = 64.kiloBytes()
         if (openedStream.available() < headerSize) {
             return DiskInfo(null, null)

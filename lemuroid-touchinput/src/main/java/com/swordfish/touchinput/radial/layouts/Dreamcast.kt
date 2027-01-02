@@ -78,11 +78,12 @@ fun PadKitScope.DreamcastRight(
                         Id.Key(DreamcastKeys.Y),
                     ),
                 idsForegrounds =
-                    DreamcastKeys.LABELS.entries.associate { (key, label) ->
-                        Id.Key(key) to @Composable { pressed: State<Boolean> ->
-                            LemuroidButtonForeground(pressed = pressed, label = label)
-                        }
-                    }.let { persistentMapOf<Id.Key, @Composable (State<Boolean>) -> Unit>().putAll(it) },
+                    DreamcastKeys.LABELS.entries
+                        .associate { (key, label) ->
+                            Id.Key(key) to @Composable { pressed: State<Boolean> ->
+                                LemuroidButtonForeground(pressed = pressed, label = label)
+                            }
+                        }.let { persistentMapOf<Id.Key, @Composable (State<Boolean>) -> Unit>().putAll(it) },
             )
         },
         secondaryDials = {

@@ -9,17 +9,28 @@ import java.util.zip.CRC32
 internal object RomPatch {
     const val LIMIT = 32 * 1024 * 1024
     val extensions = setOf("bps", "ips", "ups", "xdelta", "xdelta3", "vcdiff", "vcd")
-    data class Source(val size: Int, val crc: Long)
-    private class Reader(val data: ByteArray, var pos: Int = 0, val end: Int = data.size) {
+
+    data class Source(
+        val size: Int,
+        val crc: Long,
+    )
+
+    private class Reader(
+        val data: ByteArray,
+        var pos: Int = 0,
+        val end: Int = data.size,
+    ) {
         fun byte(): Int {
             require(pos < end) { "Patch incompleto" }
             return data[pos++].toInt() and 255
         }
+
         fun section(size: Int): Reader {
             require(size in 0..(end - pos))
             pos += size
             return Reader(data, pos - size, pos)
         }
+
         fun number(bps: Boolean = false): Int {
             var n = 0L
             var weight = 1L
@@ -33,16 +44,22 @@ internal object RomPatch {
             }
             error("Número inválido no patch")
         }
+
         fun relative(): Int {
             val n = number(true)
             return if (n % 2 == 0) n / 2 else -(n / 2)
         }
     }
 
-    private fun crc(bytes: ByteArray, count: Int = bytes.size) =
-        CRC32().apply { update(bytes, 0, count) }.value
+    private fun crc(
+        bytes: ByteArray,
+        count: Int = bytes.size,
+    ) = CRC32().apply { update(bytes, 0, count) }.value
 
-    private fun trailer(data: ByteArray, back: Int): Long {
+    private fun trailer(
+        data: ByteArray,
+        back: Int,
+    ): Long {
         val r = Reader(data, data.size - back)
         return (0..3).sumOf { r.byte().toLong() shl (8 * it) }
     }
@@ -55,7 +72,10 @@ internal object RomPatch {
         return Source(Reader(patch, 4, patch.size - 12).number(true), trailer(patch, 12))
     }
 
-    fun apply(rom: ByteArray, patch: ByteArray): ByteArray {
+    fun apply(
+        rom: ByteArray,
+        patch: ByteArray,
+    ): ByteArray {
         require(rom.size <= LIMIT)
         if (magic(patch) == "PATC") return IpsPatcher.applyPatch(rom, patch)
         if (magic(patch) == "\u00d6\u00c3\u00c4\u0000") return delta(rom, patch)
@@ -66,82 +86,98 @@ internal object RomPatch {
         val size = r.number(true)
         require(size in 1..LIMIT)
         var offset = 0
-        val output = if (magic(patch) == "UPS1") {
-            val out = rom.copyOf(size)
-            while (r.pos < r.end) {
-                offset += r.number(true)
-                while (true) {
-                    val b = r.byte()
-                    if (b == 0) {
+        val output =
+            if (magic(patch) == "UPS1") {
+                val out = rom.copyOf(size)
+                while (r.pos < r.end) {
+                    offset += r.number(true)
+                    while (true) {
+                        val b = r.byte()
+                        if (b == 0) {
+                            offset++
+                            break
+                        }
+                        require(offset in 0 until maxOf(size, rom.size))
+                        if (offset < size) out[offset] = (out[offset].toInt() xor b).toByte()
                         offset++
-                        break
-                    }
-                    require(offset in 0 until maxOf(size, rom.size))
-                    if (offset < size) out[offset] = (out[offset].toInt() xor b).toByte()
-                    offset++
-                }
-            }
-            out
-        } else {
-            r.section(r.number(true))
-            val out = ByteArray(size)
-            var src = 0
-            var dst = 0
-            while (r.pos < r.end) {
-                val op = r.number(true)
-                val count = (op ushr 2) + 1
-                require(count <= size - offset)
-                when (op and 3) {
-                    0 -> rom.copyInto(out, offset, offset, offset + count)
-                    1 -> {
-                        val data = r.section(count)
-                        patch.copyInto(out, offset, data.pos, data.end)
-                    }
-                    2 -> {
-                        src += r.relative()
-                        require(src in 0..(rom.size - count))
-                        rom.copyInto(out, offset, src, src + count)
-                        src += count
-                    }
-                    3 -> {
-                        dst += r.relative()
-                        require(dst in 0 until offset)
-                        repeat(count) { out[offset + it] = out[dst++] }
                     }
                 }
-                offset += count
+                out
+            } else {
+                r.section(r.number(true))
+                val out = ByteArray(size)
+                var src = 0
+                var dst = 0
+                while (r.pos < r.end) {
+                    val op = r.number(true)
+                    val count = (op ushr 2) + 1
+                    require(count <= size - offset)
+                    when (op and 3) {
+                        0 -> rom.copyInto(out, offset, offset, offset + count)
+                        1 -> {
+                            val data = r.section(count)
+                            patch.copyInto(out, offset, data.pos, data.end)
+                        }
+                        2 -> {
+                            src += r.relative()
+                            require(src in 0..(rom.size - count))
+                            rom.copyInto(out, offset, src, src + count)
+                            src += count
+                        }
+                        3 -> {
+                            dst += r.relative()
+                            require(dst in 0 until offset)
+                            repeat(count) { out[offset + it] = out[dst++] }
+                        }
+                    }
+                    offset += count
+                }
+                require(offset == size)
+                out
             }
-            require(offset == size)
-            out
-        }
         require(crc(output) == trailer(patch, 8)) { "CRC da cópia inválido" }
         return output
     }
 
-    private data class Op(val mode: Int, val length: Int)
-    private val table = buildList<List<Op>> {
-        add(listOf(Op(-2, 0)))
-        for (len in 0..17) add(listOf(Op(-1, len)))
-        for (mode in 0..8) {
-            add(listOf(Op(mode, 0)))
-            for (len in 4..18) add(listOf(Op(mode, len)))
+    private data class Op(
+        val mode: Int,
+        val length: Int,
+    )
+
+    private val table =
+        buildList<List<Op>> {
+            add(listOf(Op(-2, 0)))
+            for (len in 0..17) add(listOf(Op(-1, len)))
+            for (mode in 0..8) {
+                add(listOf(Op(mode, 0)))
+                for (len in 4..18) add(listOf(Op(mode, len)))
+            }
+            for (mode in 0..8) {
+                for (a in 1..4) {
+                    for (c in 4..(if (mode < 6) 6 else 4)) {
+                        add(listOf(Op(-1, a), Op(mode, c)))
+                    }
+                }
+            }
+            for (mode in 0..8) add(listOf(Op(mode, 4), Op(-1, 1)))
         }
-        for (mode in 0..8) for (a in 1..4) for (c in 4..(if (mode < 6) 6 else 4)) {
-            add(listOf(Op(-1, a), Op(mode, c)))
-        }
-        for (mode in 0..8) add(listOf(Op(mode, 4), Op(-1, 1)))
-    }
 
     // xdelta3 flushes each LZMA2 section at a window boundary and keeps
     // three independent dictionaries. Do not require a complete XZ footer.
     private class CompressedSection : java.io.InputStream() {
         private var source: Reader? = null
         private var decoder: org.tukaani.xz.LZMA2InputStream? = null
+
         override fun read(): Int {
             val reader = source ?: return -1
             return if (reader.pos == reader.end) -1 else reader.byte()
         }
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
             val reader = source ?: return -1
             if (reader.pos == reader.end) return -1
             val n = minOf(len, reader.end - reader.pos)
@@ -149,6 +185,7 @@ internal object RomPatch {
             reader.pos += n
             return n
         }
+
         fun expand(section: Reader): Reader {
             val size = section.number()
             require(size in 1..LIMIT)
@@ -171,7 +208,10 @@ internal object RomPatch {
         }
     }
 
-    private fun delta(rom: ByteArray, patch: ByteArray): ByteArray {
+    private fun delta(
+        rom: ByteArray,
+        patch: ByteArray,
+    ): ByteArray {
         val r = Reader(patch, 4)
         val flags = r.byte()
         require(flags and 250 == 0) { "Tabela VCDIFF personalizada não suportada" }
@@ -198,7 +238,11 @@ internal object RomPatch {
             val a = window.number()
             var checksum = 0L
             if (mode and 4 != 0) repeat(4) { checksum = checksum * 256 + window.byte() }
-            fun part(index: Int, length: Int): Reader {
+
+            fun part(
+                index: Int,
+                length: Int,
+            ): Reader {
                 val encoded = window.section(length)
                 return if ((compressed and (1 shl index)) == 0) encoded else sections[index].expand(encoded)
             }
@@ -221,18 +265,24 @@ internal object RomPatch {
                             chunk.data.copyInto(out, base + n, chunk.pos, chunk.end)
                         }
                         else -> {
-                            val address = when (op.mode) {
-                                0 -> addresses.number()
-                                1 -> length + n - addresses.number()
-                                in 2..5 -> near[op.mode - 2] + addresses.number()
-                                else -> same[(op.mode - 6) * 256 + addresses.byte()]
-                            }
+                            val address =
+                                when (op.mode) {
+                                    0 -> addresses.number()
+                                    1 -> length + n - addresses.number()
+                                    in 2..5 -> near[op.mode - 2] + addresses.number()
+                                    else -> same[(op.mode - 6) * 256 + addresses.byte()]
+                                }
                             require(address in 0 until length + n)
                             near[next++ % 4] = address
                             same[address % 768] = address
                             if (address < length) {
                                 require(count <= length - address)
-                                (if (previous) out else rom).copyInto(out, base + n, start + address, start + address + count)
+                                (if (previous) out else rom).copyInto(
+                                    out,
+                                    base + n,
+                                    start + address,
+                                    start + address + count,
+                                )
                             } else {
                                 repeat(count) { out[base + n + it] = out[base + address - length + it] }
                             }
@@ -242,7 +292,11 @@ internal object RomPatch {
                 }
             }
             require(n == size && data.pos == data.end && addresses.pos == addresses.end)
-            if (mode and 4 != 0) require(Adler32().apply { update(out, base, size) }.value == checksum) { "Adler-32 inválido" }
+            if (mode and 4 !=
+                0
+            ) {
+                require(Adler32().apply { update(out, base, size) }.value == checksum) { "Adler-32 inválido" }
+            }
             base += size
         }
         require(base > 0)

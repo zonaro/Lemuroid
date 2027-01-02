@@ -12,12 +12,12 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.RetroKey
+import com.swordfish.lemuroid.app.shared.input.TriggerState
 import com.swordfish.lemuroid.app.shared.input.inputclass.getInputClass
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
 import com.swordfish.lemuroid.common.coroutines.launchOnState
 import com.swordfish.lemuroid.common.coroutines.safeCollect
-import com.swordfish.lemuroid.app.shared.input.TriggerState
 import com.swordfish.lemuroid.common.kotlin.NTuple4
 import com.swordfish.lemuroid.common.kotlin.filterNotNullValues
 import com.swordfish.lemuroid.common.kotlin.toIndexedMap
@@ -27,10 +27,10 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.libretrodroid.Controller
 import com.swordfish.libretrodroid.session.LibretroDroidSession
-import com.swordfish.libretrodroid.session.SessionState
 import com.swordfish.libretrodroid.session.LibretroDroidSession.MOTION_SOURCE_ANALOG_LEFT
 import com.swordfish.libretrodroid.session.LibretroDroidSession.MOTION_SOURCE_ANALOG_RIGHT
 import com.swordfish.libretrodroid.session.LibretroDroidSession.MOTION_SOURCE_DPAD
+import com.swordfish.libretrodroid.session.SessionState
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +61,6 @@ class GameViewModelInput(
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
 ) : DefaultLifecycleObserver {
-
     private val controllerConfigsState = MutableStateFlow<Map<Int, ControllerConfig>>(mapOf())
     private val keyEventsFlow: MutableSharedFlow<KeyEvent?> = MutableSharedFlow()
     private val motionEventsFlow: MutableSharedFlow<MotionEvent> = MutableSharedFlow()
@@ -180,7 +179,12 @@ class GameViewModelInput(
         yAxis: Int,
     ): PointF = PointF(event.getAxisValue(xAxis), event.getAxisValue(yAxis))
 
-    private fun retrieveStickCoordinates(event: MotionEvent, xAxis: Int, yAxis: Int, analogDiagonalBoost: Boolean): PointF {
+    private fun retrieveStickCoordinates(
+        event: MotionEvent,
+        xAxis: Int,
+        yAxis: Int,
+        analogDiagonalBoost: Boolean,
+    ): PointF {
         val coords = retrieveCoordinates(event, xAxis, yAxis)
         if (analogDiagonalBoost) {
             val largest = max(abs(coords.x), abs(coords.y))
@@ -255,7 +259,6 @@ class GameViewModelInput(
             initializeGamePadKeysFlow()
         }
 
-
         owner.launchOnState(Lifecycle.State.CREATED) {
             initializeGamePadMotionsFlow()
         }
@@ -268,8 +271,9 @@ class GameViewModelInput(
     private suspend fun initializeControllerConfigsFlow() {
         combine(controllerConfigsState, LibretroDroidSession.state, ::Pair)
             .filter { (_, state) -> state == SessionState.Ready }
-            .safeCollect { (controllers, _) -> updateControllers(controllers)
-        }
+            .safeCollect { (controllers, _) ->
+                updateControllers(controllers)
+            }
     }
 
     private suspend fun initializeGamePadShortcutsFlow() {
@@ -295,12 +299,13 @@ class GameViewModelInput(
         val pressedKeys = mutableSetOf<Int>()
 
         val triggers = TriggerState()
-        val analog = motionEventsFlow.transform { event ->
-            val device = event.device ?: return@transform
-            for ((code, down) in triggers.changes(event)) {
-                emit(Triple(device, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code))
+        val analog =
+            motionEventsFlow.transform { event ->
+                val device = event.device ?: return@transform
+                for ((code, down) in triggers.changes(event)) {
+                    emit(Triple(device, if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, code))
+                }
             }
-        }
         val digital =
             keyEventsFlow
                 .filterNotNull()
@@ -323,7 +328,9 @@ class GameViewModelInput(
             .safeCollect { (shortcuts, ports, bindings, event) ->
                 val (device, action, keyCode) = event
                 val port = ports(device)
-                val bindKeyCode = bindings(device)[InputKey(keyCode)]?.keyCode ?: if (RetroKey(keyCode) in bindings(device).values) return@safeCollect else keyCode
+                val bindKeyCode =
+                    bindings(device)[InputKey(keyCode)]?.keyCode
+                        ?: if (RetroKey(keyCode) in bindings(device).values) return@safeCollect else keyCode
 
                 if (port == 0) {
                     if (bindKeyCode == KeyEvent.KEYCODE_BUTTON_MODE && action == KeyEvent.ACTION_DOWN) {

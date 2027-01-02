@@ -75,13 +75,13 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSwipe
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.label
 import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.lib.library.db.entity.Game
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherPalette
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import kotlin.math.abs
 
 /*

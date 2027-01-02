@@ -1,22 +1,23 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.device
 
-import org.junit.Test
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class DeviceSettingsDetectorTest {
-
     private fun detector(
         manufacturer: String = "GPD",
         model: String = "XD Plus",
         display: String = "XD Plus-CleanROM-V2.1.1.0-GPD-userdebug",
     ): DeviceSettingsDetector =
-        DeviceSettingsDetector(object : BuildInfo {
-            override val manufacturer: String = manufacturer
-            override val model: String = model
-            override val display: String = display
-        })
+        DeviceSettingsDetector(
+            object : BuildInfo {
+                override val manufacturer: String = manufacturer
+                override val model: String = model
+                override val display: String = display
+            },
+        )
 
     @Test
     fun `returns true for GPD XD Plus with CleanROM`() {
@@ -45,7 +46,7 @@ class DeviceSettingsDetectorTest {
                 manufacturer = "Samsung",
                 model = "Galaxy S8",
                 display = "Samsung-userdebug 7.0",
-            ).isGpdXdPlusCleanRom()
+            ).isGpdXdPlusCleanRom(),
         )
     }
 
@@ -56,7 +57,7 @@ class DeviceSettingsDetectorTest {
                 manufacturer = "gpd",
                 model = "xd plus",
                 display = "xd plus-cleanrom-v2.1.1.0-gpd-userdebug",
-            ).isGpdXdPlusCleanRom()
+            ).isGpdXdPlusCleanRom(),
         )
     }
 
@@ -75,17 +76,23 @@ class DeviceSettingsDetectorTest {
         assertFalse(writeSwitch(DRIVING_MODE, "0", { false }, { value }) { error("denied") })
         assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { throw SecurityException() })
         assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { true })
-        assertTrue(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { value = it; true })
+        assertTrue(
+            writeSwitch(DRIVING_MODE, "0", { true }, { value }) {
+                value = it
+                true
+            },
+        )
         assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { error("stale") })
     }
 
     @Test
     fun readsOnlyKnownKeysAndSurvivesIndividualReadFailures() {
-        val values = readCleanRom(
-            system = { if (it == "hdmi_deep_color") throw SecurityException() else "system" },
-            global = { "global" },
-            secure = { if (it == "ui_night_mode") null else "secure" },
-        )
+        val values =
+            readCleanRom(
+                system = { if (it == "hdmi_deep_color") throw SecurityException() else "system" },
+                global = { "global" },
+                secure = { if (it == "ui_night_mode") null else "secure" },
+            )
         assertTrue(values.size == 13)
         assertTrue(values.keys.count { it.startsWith("hdmi_") } == 6)
         assertNull(values["hdmi_deep_color"])

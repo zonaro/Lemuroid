@@ -190,9 +190,11 @@ object JavaGameMenu {
                 activity.getString(R.string.cartridge_java_menu_controls),
                 activity.getString(R.string.game_menu_quit),
             )
-        AlertDialog.Builder(activity, DIALOG_THEME)
-            .setTitle(launchExtras?.getString(JavaGameActivity.EXTRA_TITLE) ?: activity.getString(R.string.game_menu_title))
-            .setItems(items) { _, which ->
+        AlertDialog
+            .Builder(activity, DIALOG_THEME)
+            .setTitle(
+                launchExtras?.getString(JavaGameActivity.EXTRA_TITLE) ?: activity.getString(R.string.game_menu_title),
+            ).setItems(items) { _, which ->
                 when (which) {
                     1 -> restart(activity)
                     2 -> if (config != null) showScreenSize(activity, config) else activity.resumeGame()
@@ -201,8 +203,7 @@ object JavaGameMenu {
                     5 -> activity.exitGame()
                     else -> activity.resumeGame()
                 }
-            }
-            .setOnCancelListener { activity.resumeGame() }
+            }.setOnCancelListener { activity.resumeGame() }
             .show()
             .listView
             // "Continuar" já vem marcado: o A do controle confirma sem andar antes. A janela sai do modo de
@@ -223,7 +224,8 @@ object JavaGameMenu {
         val options = ScreenSize.options(gameSize)
         val labels = sizeLabels(gameSize, activity.getString(R.string.cartridge_java_size_game))
         val current = ScreenSize.indexOf(options, config.screenWidth, config.screenHeight)
-        AlertDialog.Builder(activity, DIALOG_THEME)
+        AlertDialog
+            .Builder(activity, DIALOG_THEME)
             .setTitle(R.string.cartridge_java_size_title)
             .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
                 dialog.dismiss()
@@ -236,8 +238,7 @@ object JavaGameMenu {
                 ProfilesManager.saveConfig(config)
                 configDir(activity)?.let { markSizeChecked(it) }
                 restart(activity)
-            }
-            .setOnCancelListener { activity.resumeGame() }
+            }.setOnCancelListener { activity.resumeGame() }
             .show()
     }
 
@@ -251,7 +252,8 @@ object JavaGameMenu {
                 activity.getString(R.string.cartridge_java_rotate_portrait),
                 activity.getString(R.string.cartridge_java_rotate_landscape),
             )
-        AlertDialog.Builder(activity, DIALOG_THEME)
+        AlertDialog
+            .Builder(activity, DIALOG_THEME)
             .setTitle(R.string.cartridge_java_menu_rotate)
             .setSingleChoiceItems(labels, orientationIndex(config.orientation)) { dialog, which ->
                 dialog.dismiss()
@@ -259,13 +261,13 @@ object JavaGameMenu {
                 ProfilesManager.saveConfig(config)
                 activity.setScreenOrientation(config.orientation)
                 activity.resumeGame()
-            }
-            .setOnCancelListener { activity.resumeGame() }
+            }.setOnCancelListener { activity.resumeGame() }
             .show()
     }
 
     private fun showControls(activity: MicroActivity) {
-        AlertDialog.Builder(activity, DIALOG_THEME)
+        AlertDialog
+            .Builder(activity, DIALOG_THEME)
             .setTitle(R.string.cartridge_java_menu_controls)
             .setMessage(R.string.cartridge_java_controls_text)
             .setPositiveButton(android.R.string.ok, null)

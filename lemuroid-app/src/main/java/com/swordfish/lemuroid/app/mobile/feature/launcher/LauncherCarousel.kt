@@ -90,7 +90,11 @@ fun tileSlots(
     after: Int = 4,
 ): List<Pair<Int, Int>> {
     if (size <= 0) return emptyList()
-    if (size > before + after + 1) return visibleTiles(selected, size, before, after).mapIndexed { slot, i -> slot to i }
+    if (size >
+        before + after + 1
+    ) {
+        return visibleTiles(selected, size, before, after).mapIndexed { slot, i -> slot to i }
+    }
     val shift = maxOf(0, selected - before)
     return (0 until size).map { (it - shift) to it }
 }

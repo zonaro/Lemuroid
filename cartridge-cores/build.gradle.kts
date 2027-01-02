@@ -127,15 +127,20 @@ dependencies {
     implementation(kotlin(deps.libs.kotlin.stdlib))
 }
 
-
 val linkOutput = layout.buildDirectory.dir("generated/linkJni")
 val ndkDir = androidComponents.sdkComponents.ndkDirectory
 val buildLink by tasks.registering(Exec::class) {
     inputs.files("build-link.sh", "link.py", "link-test.cpp", "link-lan.cpp")
-    inputs.files("../cartridge-libretrodroid/src/netplay.cpp", "../cartridge-libretrodroid/src/netplay.h",
-        "../cartridge-libretrodroid/test/netplay_test.cpp")
+    inputs.files(
+        "../cartridge-libretrodroid/src/netplay.cpp",
+        "../cartridge-libretrodroid/src/netplay.h",
+        "../cartridge-libretrodroid/test/netplay_test.cpp",
+    )
     outputs.dir(linkOutput)
     commandLine("bash", file("build-link.sh"), ndkDir.get().asFile.absolutePath, linkOutput.get().asFile.absolutePath)
 }
-android.sourceSets.getByName("main").jniLibs.srcDir(linkOutput.get().asFile)
+android.sourceSets
+    .getByName("main")
+    .jniLibs
+    .srcDir(linkOutput.get().asFile)
 tasks.named("preBuild").configure { dependsOn(buildLink) }

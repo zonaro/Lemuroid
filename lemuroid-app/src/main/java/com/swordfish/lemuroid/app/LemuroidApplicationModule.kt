@@ -21,6 +21,7 @@ package com.swordfish.lemuroid.app
 
 import android.content.Context
 import androidx.room.Room
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.GameActivity
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
@@ -35,6 +36,7 @@ import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
 import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
+import com.swordfish.lemuroid.app.shared.savesync.SmbSaveSyncManager
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.app.tv.channel.ChannelHandler
@@ -59,6 +61,7 @@ import com.swordfish.lemuroid.lib.library.db.dao.Migrations
 import com.swordfish.lemuroid.lib.library.metadata.GameMetadataProvider
 import com.swordfish.lemuroid.lib.migration.DesmumeMigrationHandler
 import com.swordfish.lemuroid.lib.preferences.HarmonySharedPreferencesProvider
+import com.swordfish.lemuroid.lib.saves.DsSaveLocation
 import com.swordfish.lemuroid.lib.saves.SavesCoherencyEngine
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -77,22 +80,19 @@ import dagger.Module
 import dagger.Provides
 import dagger.android.ContributesAndroidInjector
 import dagger.multibindings.IntoSet
-import java.io.InputStream
-import java.lang.reflect.Type
-import java.util.concurrent.TimeUnit
-import java.util.zip.ZipInputStream
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
 import retrofit2.Converter
 import retrofit2.Retrofit
+import java.io.InputStream
+import java.lang.reflect.Type
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipInputStream
 
 @Module
 abstract class LemuroidApplicationModule {
     @Binds
     abstract fun context(app: LemuroidApplication): Context
-
-    @Binds
-    abstract fun saveSyncManager(saveSyncManagerImpl: SaveSyncManagerImpl): SaveSyncManager
 
     @PerActivity
     @ContributesAndroidInjector(modules = [MainActivity.Module::class])
@@ -194,12 +194,13 @@ abstract class LemuroidApplicationModule {
         @PerApp
         @JvmStatic
         fun lemuroidLibrary(
+            context: Context,
             db: RetrogradeDatabase,
             storageProviderRegistry: Lazy<StorageProviderRegistry>,
             gameMetadataProvider: Lazy<GameMetadataProvider>,
             biosManager: BiosManager,
             customCoverManager: CustomCoverManager,
-        ) = LemuroidLibrary(db, storageProviderRegistry, gameMetadataProvider, biosManager, customCoverManager)
+        ) = LemuroidLibrary(context, db, storageProviderRegistry, gameMetadataProvider, biosManager, customCoverManager)
 
         @Provides
         @PerApp
@@ -253,7 +254,18 @@ abstract class LemuroidApplicationModule {
         @Provides
         @PerApp
         @JvmStatic
-        fun savesManager(directoriesManager: DirectoriesManager) = SavesManager(directoriesManager)
+        fun savesManager(
+            context: Context,
+            directoriesManager: DirectoriesManager,
+            sharedPreferences: SharedPreferencesProvider,
+        ) = SavesManager(
+            savesDirectoryProvider = { directoriesManager.getSavesDirectory() },
+            dsSaveLocation = {
+                DsSaveLocation.fromValue(
+                    sharedPreferences.get().getString(context.getString(R.string.pref_key_ds_save_location), null),
+                )
+            },
+        )
 
         @Provides
         @PerApp
@@ -347,10 +359,11 @@ abstract class LemuroidApplicationModule {
         @Provides
         @PerApp
         @JvmStatic
-        fun saveSyncManagerImpl(
+        fun saveSyncManager(
             context: Context,
             directoriesManager: DirectoriesManager,
-        ) = SaveSyncManagerImpl(context, directoriesManager)
+        ): SaveSyncManager =
+            SmbSaveSyncManager(context, directoriesManager, SaveSyncManagerImpl(context, directoriesManager))
 
         @Provides
         @PerApp
@@ -406,7 +419,9 @@ abstract class LemuroidApplicationModule {
             coresSelection: CoresSelection,
             gameLaunchTaskHandler: GameLaunchTaskHandler,
             retrogradeDatabase: RetrogradeDatabase,
-        ) = GameLauncher(coresSelection, gameLaunchTaskHandler, retrogradeDatabase)
+            saveSyncManager: SaveSyncManager,
+            settingsManager: SettingsManager,
+        ) = GameLauncher(coresSelection, gameLaunchTaskHandler, retrogradeDatabase, saveSyncManager, settingsManager)
 
         @Provides
         @PerApp

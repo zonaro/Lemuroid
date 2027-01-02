@@ -42,12 +42,10 @@ fun LemuroidCard(
                     indication = null,
                     onClick = onClick,
                     onLongClick = onLongClick,
-                )
-                .graphicsLayer {
+                ).graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }
-                .indication(interactionSource, ripple(focusRingShape = shape)),
+                }.indication(interactionSource, ripple(focusRingShape = shape)),
         shape = shape,
     ) {
         Box(

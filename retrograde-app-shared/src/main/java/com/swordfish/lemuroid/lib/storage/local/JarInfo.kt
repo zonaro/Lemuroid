@@ -20,7 +20,10 @@ object JarInfo {
     private const val MAX_NAME_LENGTH = 80
     const val ICONS_DIR = "cartridge-java-icones"
 
-    data class Manifest(val name: String?, val iconPath: String?)
+    data class Manifest(
+        val name: String?,
+        val iconPath: String?,
+    )
 
     /** Lê os atributos do manifesto (linhas que começam com espaço continuam a anterior). */
     fun parseManifest(text: String): Manifest {

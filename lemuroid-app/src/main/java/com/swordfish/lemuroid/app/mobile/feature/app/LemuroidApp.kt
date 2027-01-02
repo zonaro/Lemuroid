@@ -3,8 +3,8 @@ package com.swordfish.lemuroid.app.mobile.feature.app
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,30 +41,32 @@ fun LemuroidApp(
 
     LemuroidTheme {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val reservedSpace = if (isPortrait) {
-                bottomSpace.dp.coerceIn(0.dp, maxHeight * 0.5f)
-            } else {
-                0.dp
-            }
+            val reservedSpace =
+                if (isPortrait) {
+                    bottomSpace.dp.coerceIn(0.dp, maxHeight * 0.5f)
+                } else {
+                    0.dp
+                }
 
             CompositionLocalProvider(LocalReservedBottomSpace provides reservedSpace) {
                 Column(Modifier.fillMaxSize()) {
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
                     ) {
                         content()
                     }
                     if (reservedSpace > 0.dp) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(reservedSpace)
-                                .background(Color.Black),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(reservedSpace)
+                                    .background(Color.Black),
                             contentAlignment = Alignment.Center,
                         ) {
-
                             IconButton(
                                 onClick = viewModel::resetBottomSpace,
                                 modifier = Modifier.focusProperties { canFocus = false },
@@ -72,7 +74,7 @@ fun LemuroidApp(
                             ) {
                                 Icon(
                                     Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.reset_bottom_space)
+                                    contentDescription = stringResource(R.string.reset_bottom_space),
                                 )
                             }
                         }

@@ -28,7 +28,10 @@ import androidx.room.Update
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.flow.Flow
 
-data class DeveloperCount(val developer: String, val count: Int)
+data class DeveloperCount(
+    val developer: String,
+    val count: Int,
+)
 
 @Dao
 interface GameDao {
@@ -115,6 +118,9 @@ interface GameDao {
     @Query("SELECT * FROM games ORDER BY lastPlayedAt DESC, id ASC")
     fun selectByLastPlayed(): PagingSource<Int, Game>
 
+    @Query("SELECT * FROM games")
+    suspend fun selectAll(): List<Game>
+
     @Query("SELECT * FROM games WHERE isFavorite = 1 ORDER BY title ASC")
     fun selectFavorites(): PagingSource<Int, Game>
 
@@ -158,7 +164,10 @@ interface GameDao {
     )
 
     @Query("UPDATE games SET lastPlayedAt = :timestamp WHERE id = :gameId")
-    suspend fun updateLastPlayedAt(gameId: Int, timestamp: Long)
+    suspend fun updateLastPlayedAt(
+        gameId: Int,
+        timestamp: Long,
+    )
 
     @Update
     suspend fun update(game: Game)

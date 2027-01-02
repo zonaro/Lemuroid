@@ -45,7 +45,11 @@ class LibretroDBMetadataProvider(
 
         val metadata = metadataResult.getOrNull() ?: return null
 
-        if (!android.os.Process.is64Bit() && metadata.system in setOf("tic80", "pico8", "saturn", "dc", "j2me", "wii")) return null
+        if (!android.os.Process.is64Bit() &&
+            metadata.system in setOf("tic80", "pico8", "saturn", "dc", "j2me", "wii")
+        ) {
+            return null
+        }
         return runCatching { artworkProvider.resolve(metadata) }
             .onFailure { Timber.e(it, "Error retrieving artwork for $storageFile") }
             .getOrElse { metadata }

@@ -1,10 +1,9 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
-import com.swordfish.touchinput.radial.PadSkin
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.swordfish.touchinput.controller.R
+import com.swordfish.touchinput.radial.PadSkin
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager.Appearance
 import kotlin.math.roundToInt
 

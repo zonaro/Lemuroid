@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -71,16 +70,14 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ArtRef
-import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ConsoleFont
+import com.swordfish.lemuroid.app.mobile.feature.launcher.EmptyLibraryContent
 import com.swordfish.lemuroid.app.mobile.feature.launcher.HintMark
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherActions
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
-import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
-import com.swordfish.lemuroid.app.mobile.feature.launcher.label
-import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherArt
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherBlock
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHint
+import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherHints
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherState
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherSystems
 import com.swordfish.lemuroid.app.mobile.feature.launcher.LauncherTheme
@@ -91,6 +88,8 @@ import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.animatedSlotX
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.blockColor
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.swipeSteps
 import com.swordfish.lemuroid.app.mobile.feature.launcher.consoleNameSize
+import com.swordfish.lemuroid.app.mobile.feature.launcher.label
+import com.swordfish.lemuroid.app.mobile.feature.launcher.onClick
 import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Layout
 import com.swordfish.lemuroid.app.mobile.feature.launcher.wrap
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -625,7 +624,11 @@ object Ps3Theme : LauncherTheme {
                 state,
                 actions,
                 ink = colors.ink,
-                buttonColors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.badgeText),
+                buttonColors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.ink,
+                        contentColor = colors.badgeText,
+                    ),
                 titleSize = 26.sp,
                 titleWeight = FontWeight.Normal,
             )

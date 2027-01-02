@@ -29,9 +29,11 @@ class SmbProxyFile private constructor(
 ) : ProxyFileDescriptorCallback() {
     private val size = file.size
 
-    private val blocks = object : LinkedHashMap<Long, ByteArray>(CACHED_BLOCKS, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?): Boolean = size > CACHED_BLOCKS
-    }
+    private val blocks =
+        object : LinkedHashMap<Long, ByteArray>(CACHED_BLOCKS, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?): Boolean =
+                size > CACHED_BLOCKS
+        }
 
     // Only the first error of a series is logged: a core keeps asking for the same sector many times per second.
     private var failing = false

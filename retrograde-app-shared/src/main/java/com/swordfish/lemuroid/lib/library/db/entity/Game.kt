@@ -60,9 +60,13 @@ data class Game(
 
     @get:androidx.room.Ignore
     val saveName: String
-        get() = if (saveSlot.matches(Regex("[a-f0-9]{16}"))) {
-            fileName.substringBeforeLast('.').take(48) + "-slot-" + saveSlot + "." + fileName.substringAfterLast('.', "rom")
-        } else fileName
+        get() =
+            if (saveSlot.matches(Regex("[a-f0-9]{16}"))) {
+                fileName.substringBeforeLast('.').take(48) + "-slot-" + saveSlot + "." +
+                    fileName.substringAfterLast('.', "rom")
+            } else {
+                fileName
+            }
 
     val titleWithoutTags: String
         get() = WHITESPACE_REGEX.replace(TAGS_REGEX.replace(title, " "), " ").trim()

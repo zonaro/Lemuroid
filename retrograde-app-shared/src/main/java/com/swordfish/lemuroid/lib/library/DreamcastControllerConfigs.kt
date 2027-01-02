@@ -3,9 +3,9 @@ package com.swordfish.lemuroid.lib.library
 
 import com.swordfish.lemuroid.lib.R
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
+import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_ANALOG_LEFT
 import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_DISABLED
 import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_L2_R2
-import com.swordfish.touchinput.radial.sensors.TILT_CONFIGURATION_ANALOG_LEFT
 import com.swordfish.touchinput.radial.settings.TouchControllerID
 
 object DreamcastControllerConfigs {

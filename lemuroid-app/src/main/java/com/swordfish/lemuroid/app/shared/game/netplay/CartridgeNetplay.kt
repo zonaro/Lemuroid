@@ -60,13 +60,33 @@ object CartridgeNetplay {
      */
     private val SUPPORTED_SYSTEMS =
         setOf(
-            "nes", "snes", "md", "sms", "n64", "psx", "atari2600", "atari7800", "pce",
-            "fbneo", "mame2003plus", "tic80", "pico8",
+            "nes",
+            "snes",
+            "md",
+            "sms",
+            "n64",
+            "psx",
+            "atari2600",
+            "atari7800",
+            "pce",
+            "fbneo",
+            "mame2003plus",
+            "tic80",
+            "pico8",
         )
 
     enum class Phase { OFF, CONNECTING, WAITING, RUNNING, FAILED }
 
-    enum class Error { NONE, PORT_BUSY, NOT_FOUND, CONNECTION_LOST, DIFFERENT_GAME, FULL, DIFFERENT_VERSION, STATE_FAILED }
+    enum class Error {
+        NONE,
+        PORT_BUSY,
+        NOT_FOUND,
+        CONNECTION_LOST,
+        DIFFERENT_GAME,
+        FULL,
+        DIFFERENT_VERSION,
+        STATE_FAILED,
+    }
 
     data class Status(
         val phase: Phase = Phase.OFF,
@@ -84,11 +104,18 @@ object CartridgeNetplay {
     sealed interface Event {
         data object Created : Event
 
-        data class PlayersChanged(val players: Int, val joined: Boolean) : Event
+        data class PlayersChanged(
+            val players: Int,
+            val joined: Boolean,
+        ) : Event
 
-        data class Joined(val player: Int) : Event
+        data class Joined(
+            val player: Int,
+        ) : Event
 
-        data class Failed(val error: Error) : Event
+        data class Failed(
+            val error: Error,
+        ) : Event
 
         data object Desync : Event
     }
@@ -103,6 +130,7 @@ object CartridgeNetplay {
     val invitation = MutableStateFlow<String?>(null)
     private var registration: NetplayDiscovery.Registration? = null
     private var polling: Job? = null
+
     @Volatile
     private var hosting = false
 
@@ -135,8 +163,11 @@ object CartridgeNetplay {
 
     /** Igual em todos os celulares com o mesmo jogo (o título vem da base do libretro). */
     fun gameId(game: Game): String =
-        if (isCable(game)) requireNotNull(com.swordfish.lemuroid.lib.game.LocalCable.sessionId)
-        else "${game.systemId}/${game.title}"
+        if (isCable(game)) {
+            requireNotNull(com.swordfish.lemuroid.lib.game.LocalCable.sessionId)
+        } else {
+            "${game.systemId}/${game.title}"
+        }
 
     fun host(
         context: Context,
@@ -172,7 +203,12 @@ object CartridgeNetplay {
         }
     }
 
-    fun online(game: Game, server: String, code: String, owner: Boolean) {
+    fun online(
+        game: Game,
+        server: String,
+        code: String,
+        owner: Boolean,
+    ) {
         val id = gameId(game)
         scope.launch {
             stopNative()
@@ -192,7 +228,9 @@ object CartridgeNetplay {
                     return@launch
                 }
                 startPolling()
-            } else mutableStatus.value = Status(phase = Phase.CONNECTING)
+            } else {
+                mutableStatus.value = Status(phase = Phase.CONNECTING)
+            }
             room.connect(server, code, localPort, startGuest = { port ->
                 scope.launch {
                     if (remote === room) {
@@ -287,5 +325,4 @@ object CartridgeNetplay {
             mutableEvents.tryEmit(Event.Desync)
         }
     }
-
 }

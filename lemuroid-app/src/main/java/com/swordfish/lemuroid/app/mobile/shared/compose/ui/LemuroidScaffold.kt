@@ -81,12 +81,12 @@ fun LemuroidScaffold(
 ) {
     val contentFocus = remember { FocusRequester() }
     Scaffold(
-        modifier = modifier
-            .focusProperties {
-                onEnter = { if (autoFocusContent) contentFocus.requestFocus() }
-            }
-            .focusGroup()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier =
+            modifier
+                .focusProperties {
+                    onEnter = { if (autoFocusContent) contentFocus.requestFocus() }
+                }.focusGroup()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             CenterAlignedTopAppBar(
                 title = title,
@@ -99,11 +99,9 @@ fun LemuroidScaffold(
                                     cancelFocusChange()
                                 }
                             }
-                        }
-                        .onFocusChanged { focusState ->
+                        }.onFocusChanged { focusState ->
                             if (focusState.hasFocus) scrollBehavior.state.heightOffset = 0f
-                        }
-                        .focusGroup(),
+                        }.focusGroup(),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     Box(Modifier.focusProperties { down = contentFocus }) { navigationIcon() }

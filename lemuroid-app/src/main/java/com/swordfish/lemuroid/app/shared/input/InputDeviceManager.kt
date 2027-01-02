@@ -68,12 +68,14 @@ class InputDeviceManager(
     fun getAnalogDiagonalBoostObservable(): Flow<Map<InputDevice, Boolean>> =
         getEnabledInputsObservable()
             .flatMapLatest { devices ->
-                val diagonalBoostPreferences = devices.map { device ->
-                    sharedPreferencesFactory.getFlow()
-                        .getBoolean(computeAnalogDiagonalBoostPreference(device), false)
-                        .asFlow()
-                        .map { device to it }
-                }
+                val diagonalBoostPreferences =
+                    devices.map { device ->
+                        sharedPreferencesFactory
+                            .getFlow()
+                            .getBoolean(computeAnalogDiagonalBoostPreference(device), false)
+                            .asFlow()
+                            .map { device to it }
+                    }
                 if (diagonalBoostPreferences.isEmpty()) {
                     flowOf(emptyMap<InputDevice, Boolean>())
                 } else {
@@ -82,7 +84,8 @@ class InputDeviceManager(
             }
 
     private suspend fun getBindingsFlow(inputDevice: InputDevice): Flow<Map<InputKey, RetroKey>> =
-        sharedPreferencesFactory.getFlow()
+        sharedPreferencesFactory
+            .getFlow()
             .getString(computeKeyBindingGamePadPreference(inputDevice))
             .asFlow()
             .map { parseBindingsPreference(it, inputDevice) }
@@ -92,7 +95,8 @@ class InputDeviceManager(
         val preferences = sharedPreferencesFactory.getFlow()
         val flows =
             GameShortcutType.entries.map { type ->
-                preferences.getString(computeGameShortcutPreference(device, type))
+                preferences
+                    .getString(computeGameShortcutPreference(device, type))
                     .asFlow()
                     .map { parseShortcutPreference(it, device, type) }
             }
@@ -130,7 +134,11 @@ class InputDeviceManager(
     suspend fun getCurrentShortcuts(inputDevice: InputDevice): List<GameShortcut> =
         withContext(Dispatchers.IO) {
             GameShortcutType.entries.mapNotNull { type ->
-                val preference = sharedPreferencesFactory.get().getString(computeGameShortcutPreference(inputDevice, type), "")
+                val preference =
+                    sharedPreferencesFactory.get().getString(
+                        computeGameShortcutPreference(inputDevice, type),
+                        "",
+                    )
                 parseShortcutPreference(preference, inputDevice, type)
             }
         }
@@ -151,7 +159,8 @@ class InputDeviceManager(
         for (code in listOf(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)) {
             val input = InputKey(code)
             val output = RetroKey(code)
-            if (defaultBindings[input] == output && output !in saved.values &&
+            if (defaultBindings[input] == output &&
+                output !in saved.values &&
                 (saved[input] == null || saved[input]?.keyCode == KeyEvent.KEYCODE_UNKNOWN)
             ) {
                 restored[input] = output
@@ -247,7 +256,8 @@ class InputDeviceManager(
 
     private suspend fun getDeviceStatus(inputDevice: InputDevice): Flow<DeviceStatus> {
         val defaultValue = inputDevice.getLemuroidInputDevice().isEnabledByDefault(context)
-        return sharedPreferencesFactory.getFlow()
+        return sharedPreferencesFactory
+            .getFlow()
             .getBoolean(computeEnabledGamePadPreference(inputDevice), defaultValue)
             .asFlow()
             .map { isEnabled -> DeviceStatus(inputDevice, isEnabled) }

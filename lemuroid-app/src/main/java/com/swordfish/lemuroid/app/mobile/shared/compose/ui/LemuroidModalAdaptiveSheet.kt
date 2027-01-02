@@ -69,7 +69,8 @@ private enum class SheetPosition { Hidden, Expanded }
 fun LemuroidModalAdaptiveSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RectangleShape, // This looks better when using a gamepad, otherwise the focus ring is clipped with rounded shapes
+    shape: Shape = RectangleShape, // Gamepads look better with sharp corners;
+    // otherwise the focus ring is clipped by rounded shapes
     header: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -86,8 +87,8 @@ fun LemuroidModalAdaptiveSheet(
                 modifier = modifier,
                 onDismissRequest = onDismissRequest,
                 shape = shape,
-            ) {
-                dismiss -> SheetContent(dismiss, header, content)
+            ) { dismiss ->
+                SheetContent(dismiss, header, content)
             }
         } else {
             LemuroidModalBottomSheet(
@@ -95,8 +96,8 @@ fun LemuroidModalAdaptiveSheet(
                 onDismissRequest = onDismissRequest,
                 reservedBottomSpace = reservedBottomSpace,
                 shape = shape,
-            ) {
-                dismiss -> SheetContent(dismiss, header, content)
+            ) { dismiss ->
+                SheetContent(dismiss, header, content)
             }
         }
     }
@@ -110,19 +111,21 @@ private fun SheetContent(
 ) {
     val contentFocus = remember { FocusRequester() }
     Column(
-        modifier = Modifier
-            .focusProperties { onEnter = { contentFocus.requestFocus() } }
-            .focusGroup(),
+        modifier =
+            Modifier
+                .focusProperties { onEnter = { contentFocus.requestFocus() } }
+                .focusGroup(),
     ) {
         if (header != null) {
             header(dismiss)
             HorizontalDivider()
         }
         Column(
-            modifier = Modifier
-                .focusRequester(contentFocus)
-                .focusGroup(),
-            content = content
+            modifier =
+                Modifier
+                    .focusRequester(contentFocus)
+                    .focusGroup(),
+            content = content,
         )
     }
 }
@@ -170,9 +173,10 @@ private fun LemuroidModalSideSheet(
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(state) { detectTapGestures { dismiss() } }
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(state) { detectTapGestures { dismiss() } },
             )
             Surface(
                 modifier =
@@ -188,11 +192,9 @@ private fun LemuroidModalSideSheet(
                                     SheetPosition.Hidden at size.width.toFloat()
                                 },
                             )
-                        }
-                        .offset {
+                        }.offset {
                             IntOffset(if (state.offset.isNaN()) 0 else state.requireOffset().roundToInt(), 0)
-                        }
-                        .anchoredDraggable(
+                        }.anchoredDraggable(
                             state = state,
                             orientation = Orientation.Horizontal,
                             enabled = state.settledValue != SheetPosition.Hidden,
@@ -221,7 +223,7 @@ private fun LemuroidModalBottomSheet(
     modifier: Modifier,
     shape: Shape = RectangleShape,
     reservedBottomSpace: Dp,
-    content: @Composable (ColumnScope.(() -> Unit) -> Unit)
+    content: @Composable (ColumnScope.(() -> Unit) -> Unit),
 ) {
     val sheetState =
         rememberBottomSheetState(

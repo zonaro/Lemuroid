@@ -15,7 +15,6 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.FilterInputStream
-import java.io.FilterOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.EnumSet
@@ -28,7 +27,7 @@ class SmbShare private constructor(
     private val connection: Connection,
     private val session: Session,
     private val share: DiskShare,
-) : Closeable {
+) : SmbFiles() {
     /** A file or folder of the share. */
     data class Entry(
         val name: String,
@@ -41,8 +40,9 @@ class SmbShare private constructor(
     val isConnected: Boolean
         get() = connection.isConnected && share.isConnected
 
-    fun list(directory: String): List<Entry> {
-        return share.list(directory)
+    override fun list(directory: String): List<Entry> =
+        share
+            .list(directory)
             .filter { it.fileName != "." && it.fileName != ".." }
             .map {
                 val isDirectory = it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value != 0L
@@ -54,13 +54,12 @@ class SmbShare private constructor(
                     isDirectory = isDirectory,
                 )
             }
-    }
 
     /**
      * Stream of a file of the share; closing it closes the file (the share stays open). It is read in blocks of
      * [READ_BUFFER_SIZE]: in small ones each read is a round trip to the server, which made identifying games slow.
      */
-    fun openRead(path: String): InputStream {
+    override fun openRead(path: String): InputStream {
         val file =
             share.openFile(
                 path,
@@ -79,10 +78,10 @@ class SmbShare private constructor(
         }
     }
 
-    fun folderExists(path: String): Boolean = path.isEmpty() || share.folderExists(path)
+    override fun folderExists(path: String): Boolean = path.isEmpty() || share.folderExists(path)
 
     /** Creates [path] and the folders above it that don't exist yet. */
-    fun makeDirectories(path: String) {
+    override fun makeDirectories(path: String) {
         var current = ""
         path.split(SmbConfig.SMB_SEPARATOR).filter { it.isNotEmpty() }.forEach { part ->
             current = join(current, part)
@@ -91,7 +90,7 @@ class SmbShare private constructor(
     }
 
     /** Size and last change of a file of the share, null when it doesn't exist. */
-    fun info(path: String): Entry? {
+    override fun info(path: String): Entry? {
         if (!share.fileExists(path)) return null
         val information = share.getFileInformation(path)
         return Entry(
@@ -103,59 +102,48 @@ class SmbShare private constructor(
         )
     }
 
-    /** Stream that replaces the content of a file of the share (created when missing); closing it closes the file. */
-    private fun openWrite(path: String): OutputStream {
+    override fun create(path: String): OutputStream {
         val file =
             share.openFile(
                 path,
                 EnumSet.of(AccessMask.GENERIC_WRITE),
                 null,
                 SMB2ShareAccess.ALL,
-                SMB2CreateDisposition.FILE_OVERWRITE_IF,
+                SMB2CreateDisposition.FILE_CREATE,
                 null,
             )
-        return object : FilterOutputStream(BufferedOutputStream(file.outputStream, READ_BUFFER_SIZE)) {
+        return object : BufferedOutputStream(file.outputStream, READ_BUFFER_SIZE) {
             override fun close() {
-                runCatching { super.close() }
-                file.close()
+                file.use {
+                    super.close()
+                    it.flush()
+                }
             }
         }
     }
 
-    /**
-     * Replaces the content of [path] with what [write] writes, without ever leaving it half written: it goes to a
-     * temporary file next to it, which takes its place only once complete. If the connection drops in the middle, the
-     * old file stays as it was (other devices would otherwise download a cut save).
-     */
-    fun replaceFile(
-        path: String,
-        write: (OutputStream) -> Unit,
+    override fun rename(
+        source: String,
+        target: String,
+        replace: Boolean,
     ) {
-        val partPath = path + PART_SUFFIX
-        try {
-            openWrite(partPath).use(write)
-            val entry =
-                share.open(
-                    partPath,
-                    EnumSet.of(AccessMask.DELETE, AccessMask.GENERIC_WRITE),
-                    null,
-                    SMB2ShareAccess.ALL,
-                    SMB2CreateDisposition.FILE_OPEN,
-                    null,
-                )
-            try {
-                entry.rename(path, true)
-            } finally {
-                entry.close()
-            }
-        } catch (e: Exception) {
-            runCatching { share.rm(partPath) }
-            throw e
-        }
+        share
+            .open(
+                source,
+                EnumSet.of(AccessMask.DELETE, AccessMask.GENERIC_WRITE),
+                null,
+                SMB2ShareAccess.ALL,
+                SMB2CreateDisposition.FILE_OPEN,
+                null,
+            ).use { it.rename(target, replace) }
     }
+
+    override fun remove(path: String) = share.rm(path)
 
     /** A file of the share read at any position, kept open until [close]. */
-    class RandomAccessFile(private val file: File) : Closeable {
+    class RandomAccessFile(
+        private val file: File,
+    ) : Closeable {
         val size: Long = file.fileInformation.standardInformation.endOfFile
 
         fun read(
@@ -201,7 +189,6 @@ class SmbShare private constructor(
     companion object {
         private const val TIMEOUT_SECONDS = 30L
         private const val READ_BUFFER_SIZE = 1024 * 1024
-        private const val PART_SUFFIX = ".part"
 
         /** Connects to the share of the [config], signing in when it uses authentication. */
         fun open(config: SmbConfig): SmbShare {
@@ -209,7 +196,8 @@ class SmbShare private constructor(
                 SMBClient(
                     // No socket timeout: it closed connections that only had nothing to receive for a while (a
                     // game reading from its memory cache), which is not a network failure. Requests keep theirs.
-                    SmbjConfig.builder()
+                    SmbjConfig
+                        .builder()
                         .withTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                         .withReadBufferSize(READ_BUFFER_SIZE)
                         .build(),

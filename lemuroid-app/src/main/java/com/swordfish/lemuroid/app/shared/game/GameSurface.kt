@@ -29,8 +29,11 @@ fun GameSurface(
                 if (video?.performanceMode == true) {
                     addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
                         val scaled = video.fixedSurfaceSize(right - left, bottom - top)
-                        if (scaled == null) holder.setSizeFromLayout()
-                        else holder.setFixedSize(scaled.first, scaled.second)
+                        if (scaled == null) {
+                            holder.setSizeFromLayout()
+                        } else {
+                            holder.setFixedSize(scaled.first, scaled.second)
+                        }
                     }
                 }
                 keepScreenOn = true

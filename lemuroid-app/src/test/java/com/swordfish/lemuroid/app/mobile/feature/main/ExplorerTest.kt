@@ -1,31 +1,47 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.util.zip.GZIPOutputStream
 
 class ExplorerTest {
     @Test
     fun davStaysInFolderAndOrigin() {
         val root = "https://example.org/files/".toHttpUrl()
         assertEquals("demo 1.gb", davChild(root, "demo%201.gb")?.pathSegments?.last())
-        for (path in listOf("../secret", "//other.example/files/game", "http://example.org/files/game",
-            "/files/a%2Fb", "/files/", "/files/sub/game", "/files/a?token=x")) {
+        for (path in listOf(
+            "../secret",
+            "//other.example/files/game",
+            "http://example.org/files/game",
+            "/files/a%2Fb",
+            "/files/",
+            "/files/sub/game",
+            "/files/a?token=x",
+        )) {
             assertNull(davChild(root, path))
         }
     }
 
-    private fun readTarName(name: String, type: Byte): String? {
+    private fun readTarName(
+        name: String,
+        type: Byte,
+    ): String? {
         val bytes = java.io.ByteArrayOutputStream()
-        org.apache.commons.compress.archivers.tar.TarArchiveOutputStream(java.util.zip.GZIPOutputStream(bytes)).use { out ->
-            out.putArchiveEntry(org.apache.commons.compress.archivers.tar.TarArchiveEntry(name, type))
+        TarArchiveOutputStream(GZIPOutputStream(bytes)).use { out ->
+            out.putArchiveEntry(
+                TarArchiveEntry(name, type),
+            )
             out.closeArchiveEntry()
         }
         val decoded = decodeStream(bytes.toByteArray().inputStream(), "tgz")
-        return org.apache.commons.compress.archivers.tar.TarArchiveInputStream(decoded).use {
+        return TarArchiveInputStream(decoded).use {
             tarPath(requireNotNull(it.nextTarEntry))
         }
     }

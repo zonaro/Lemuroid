@@ -86,7 +86,10 @@ class CoreUpdaterImpl(
             .retrieveAssetsIfNeeded(api, directoriesManager, sharedPreferences)
     }
 
-    private suspend fun downloadCoreFromGithub(context: Context, coreID: CoreID): File {
+    private suspend fun downloadCoreFromGithub(
+        context: Context,
+        coreID: CoreID,
+    ): File {
         Timber.i("Downloading core $coreID from github")
 
         val mainCoresDirectory = directoriesManager.getCoresDirectory()
@@ -119,7 +122,9 @@ class CoreUpdaterImpl(
         val temporaryFile = File(coresDirectory, "$libFileName.download")
         try {
             downloadFile(uri, temporaryFile)
-            check(expectedHash == null || temporaryFile.calculateSha256() == expectedHash) { "Core hash mismatch: $libFileName" }
+            check(
+                expectedHash == null || temporaryFile.calculateSha256() == expectedHash,
+            ) { "Core hash mismatch: $libFileName" }
             check(temporaryFile.renameTo(destFile)) { "Unable to save core: $libFileName" }
             return destFile
         } finally {
@@ -141,7 +146,10 @@ class CoreUpdaterImpl(
         (response.body() ?: error("Empty core download response")).writeToFile(destFile)
     }
 
-    private fun expectedHash(context: Context, core: String): String? {
+    private fun expectedHash(
+        context: Context,
+        core: String,
+    ): String? {
         if (context.assets.list("")?.contains("core-sha256.txt") != true) return null
 
         return context.assets.open("core-sha256.txt").bufferedReader().useLines { lines ->

@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.focusable
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,6 +13,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
 import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
 import com.swordfish.lemuroid.app.shared.input.InputBindingUpdater
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
@@ -46,9 +46,10 @@ class GamePadBindingActivity : RetrogradeActivity() {
 
         setContent {
             LemuroidApp(
-                viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-                    factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
-                ),
+                viewModel =
+                    androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
+                    ),
             ) {
                 val focusRequester = remember { FocusRequester() }
 
@@ -65,10 +66,12 @@ class GamePadBindingActivity : RetrogradeActivity() {
                             val dialog = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
                             val original = dialog?.callback
                             if (dialog != null && original != null) {
-                                dialog.callback = object : android.view.Window.Callback by original {
-                                    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean =
-                                        captureTrigger(event) || original.dispatchGenericMotionEvent(event)
-                                }
+                                dialog.callback =
+                                    object : android.view.Window.Callback by original {
+                                        override fun dispatchGenericMotionEvent(
+                                            event: android.view.MotionEvent,
+                                        ): Boolean = captureTrigger(event) || original.dispatchGenericMotionEvent(event)
+                                    }
                             }
                             onDispose { if (dialog != null && original != null) dialog.callback = original }
                         }

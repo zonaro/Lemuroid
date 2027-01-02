@@ -63,7 +63,15 @@ object CartridgeBios {
         )
 
     // BIOS reconhecidas só pelo nome: nunca entram na lista de jogos, mesmo dentro da pasta de um console.
-    private val byName = ALL.filter { it.externalCRC32 == null }.mapNotNull { b -> b.externalName?.let { it.lowercase() to b } }.toMap()
+    private val byName =
+        ALL
+            .filter { it.externalCRC32 == null }
+            .mapNotNull { b ->
+                b.externalName?.let {
+                    it.lowercase() to
+                        b
+                }
+            }.toMap()
 
     fun findByName(fileName: String): Bios? = byName[fileName.lowercase()]
 
@@ -71,6 +79,8 @@ object CartridgeBios {
 
     // Na pasta do MAME 2003-Plus o arquivo continua como no Lemuroid: esse núcleo procura a BIOS ao lado
     // dos jogos, e abrir o neogeo.zip uma vez é o que o põe lá.
-    fun isBiosFile(fileName: String, path: String?): Boolean =
-        isBiosFileName(fileName) && path?.contains("mame2003", ignoreCase = true) != true
+    fun isBiosFile(
+        fileName: String,
+        path: String?,
+    ): Boolean = isBiosFileName(fileName) && path?.contains("mame2003", ignoreCase = true) != true
 }

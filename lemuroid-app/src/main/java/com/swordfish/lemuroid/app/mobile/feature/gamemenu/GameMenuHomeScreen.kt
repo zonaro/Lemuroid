@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import com.swordfish.lemuroid.app.shared.game.SessionTools
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -21,6 +20,7 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.SessionTools
 import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -64,7 +64,12 @@ fun GameMenuHomeScreen(
         if (!inMatch) {
             val context = androidx.compose.ui.platform.LocalContext.current
             if (gameMenuRequest.coreConfig.statesSupported) {
-                val active = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SessionTools.enabled) }
+                val active =
+                    androidx.compose.runtime.remember {
+                        androidx.compose.runtime.mutableStateOf(
+                            SessionTools.enabled,
+                        )
+                    }
                 LemuroidSettingsMenuLink(
                     title = { Text(if (active.value) "Desativar retrocesso" else "Ativar retrocesso nesta sessão") },
                     subtitle = { Text("Até 30 segundos ou 16 MiB de memória") },
@@ -85,19 +90,50 @@ fun GameMenuHomeScreen(
                 title = { Text("Código de trapaça • sessão local") },
                 subtitle = { Text("Depende do núcleo. Apague o código para desativar.") },
                 onClick = {
-                    val input = android.widget.EditText(context).apply { setSingleLine(); setText(SessionTools.currentCode) }
-                    android.app.AlertDialog.Builder(context).setTitle("Código do núcleo").setView(input)
+                    val input =
+                        android.widget.EditText(context).apply {
+                            setSingleLine()
+                            setText(SessionTools.currentCode)
+                        }
+                    android.app.AlertDialog
+                        .Builder(context)
+                        .setTitle("Código do núcleo")
+                        .setView(input)
                         .setPositiveButton("Aplicar") { _, _ ->
                             onResult { putExtra(SessionTools.CHEAT, input.text.toString().trim()) }
-                        }.setNegativeButton("Cancelar", null).show()
+                        }.setNegativeButton("Cancelar", null)
+                        .show()
                 },
             )
         }
         if (CartridgeNetplay.isSupported(gameMenuRequest.game) && SessionTools.currentCode.isEmpty()) {
             LemuroidSettingsMenuLink(
-                title = { Text(text = if (CartridgeNetplay.isCable(gameMenuRequest.game)) "Link Cable · Rede" else stringResource(id = R.string.cartridge_netplay_title)) },
+                title = {
+                    Text(
+                        text =
+                            if (CartridgeNetplay.isCable(
+                                    gameMenuRequest.game,
+                                )
+                            ) {
+                                "Link Cable · Rede"
+                            } else {
+                                stringResource(id = R.string.cartridge_netplay_title)
+                            },
+                    )
+                },
                 icon = { Icon(Icons.Default.Groups, contentDescription = null) },
-                onClick = { SessionTools.clear(); navController.navigateToRoute(GameMenuRoute.NETPLAY) },
+                onClick = {
+                    SessionTools.clear()
+                    navController.navigateToRoute(GameMenuRoute.NETPLAY)
+                },
+            )
+
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.game_menu_friends)) },
+                icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = {
+                    navController.navigateToRoute(GameMenuRoute.FRIENDS)
+                },
             )
         }
 
@@ -210,7 +246,9 @@ fun GameMenuHomeScreen(
             },
         )
 
-        if ((gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) && !inMatch) {
+        if ((gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) &&
+            !inMatch
+        ) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
                 icon = {

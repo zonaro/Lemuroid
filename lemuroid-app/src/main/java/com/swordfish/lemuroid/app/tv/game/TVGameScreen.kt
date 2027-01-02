@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.GameSurface
-import com.swordfish.libretrodroid.session.SessionState
 
 @Composable
 fun TVGameScreen(viewModel: BaseGameScreenViewModel) {

@@ -29,7 +29,8 @@ object HomeDiscovery {
         count: Int,
     ): Flow<List<Game>> {
         val dao = retrogradeDb.gameDao()
-        return dao.selectLastPlayed()
+        return dao
+            .selectLastPlayed()
             .map { lastPlayed -> seed(lastPlayed) }
             .distinctUntilChanged()
             .flatMapLatest { seed ->

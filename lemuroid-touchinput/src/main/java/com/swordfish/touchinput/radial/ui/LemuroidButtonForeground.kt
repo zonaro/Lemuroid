@@ -11,10 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.swordfish.lemuroid.common.compose.textUnit
-import androidx.compose.ui.res.stringResource
 import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 

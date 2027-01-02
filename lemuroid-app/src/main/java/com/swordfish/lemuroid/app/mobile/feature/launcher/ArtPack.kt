@@ -1,6 +1,9 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
-internal fun matchPack(keys: List<String>, files: List<Pair<String, String>>): Map<String, String> {
+internal fun matchPack(
+    keys: List<String>,
+    files: List<Pair<String, String>>,
+): Map<String, String> {
     val allowed = mutableMapOf<String, String>()
     for (key in keys) {
         for (prefix in listOf("art.", "bg.")) {

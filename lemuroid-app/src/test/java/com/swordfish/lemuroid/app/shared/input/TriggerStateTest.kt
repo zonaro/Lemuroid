@@ -12,7 +12,12 @@ class TriggerStateTest {
     fun aliasesAndPlayersAreIndependent() {
         val state = TriggerState()
         val axes = InputClassGamePad.getAxesMap()
-        fun sample(id: Int, left: Float, brake: Float) = state.changes(id, axes) {
+
+        fun sample(
+            id: Int,
+            left: Float,
+            brake: Float,
+        ) = state.changes(id, axes) {
             when (it) {
                 MotionEvent.AXIS_LTRIGGER -> left
                 MotionEvent.AXIS_BRAKE -> brake
@@ -26,8 +31,11 @@ class TriggerStateTest {
         assertTrue(sample(1, 0.45f, 0f).isEmpty())
         assertEquals(listOf(KeyEvent.KEYCODE_BUTTON_L2 to false), sample(1, 0f, 0f))
         assertTrue(sample(2, 1f, 0f).isEmpty())
-        assertEquals(listOf(KeyEvent.KEYCODE_BUTTON_R2 to true), state.changes(3, axes) {
-            if (it == MotionEvent.AXIS_GAS) 1f else 0f
-        })
+        assertEquals(
+            listOf(KeyEvent.KEYCODE_BUTTON_R2 to true),
+            state.changes(3, axes) {
+                if (it == MotionEvent.AXIS_GAS) 1f else 0f
+            },
+        )
     }
 }

@@ -1,12 +1,14 @@
 package com.swordfish.lemuroid.app.shared.rumble
 
-enum class RumbleDestination(val preferenceValue: String) {
+enum class RumbleDestination(
+    val preferenceValue: String,
+) {
     AUTO("auto"),
     CONTROLLER("controller"),
-    DEVICE("device");
+    DEVICE("device"),
+    ;
 
     companion object {
-        fun fromPreferenceValue(value: String) =
-            entries.firstOrNull { it.preferenceValue == value } ?: CONTROLLER
+        fun fromPreferenceValue(value: String) = entries.firstOrNull { it.preferenceValue == value } ?: CONTROLLER
     }
 }

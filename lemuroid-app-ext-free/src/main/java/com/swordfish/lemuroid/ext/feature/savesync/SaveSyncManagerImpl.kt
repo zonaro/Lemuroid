@@ -5,29 +5,37 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.util.Log
 import com.swordfish.lemuroid.common.kotlin.writeBytesAtomic
 import com.swordfish.lemuroid.ext.R
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.lemuroid.lib.saves.AutoStateMover
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.SrmSave
+import com.swordfish.lemuroid.lib.savesync.SrmSyncEngine
+import com.swordfish.lemuroid.lib.savesync.SrmSyncOptions
+import com.swordfish.lemuroid.lib.savesync.SrmVersionCheck
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
-import android.util.Log
-import java.io.File
-import java.text.SimpleDateFormat
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
 
 /** Adapted from sybenx/lemuroid-sync. A missing remote file never deletes the local copy. */
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
+) : SaveSyncManager {
     private val sharedPreferences = SharedPreferencesHelper.getSharedPreferences(appContext)
 
     private var lastSyncTimestamp: Long
         get() = sharedPreferences.getLong("folder-sync-timestamp", 0L)
-        set(value) { sharedPreferences.edit().putLong("folder-sync-timestamp", value).apply() }
+        set(value) {
+            sharedPreferences.edit().putLong("folder-sync-timestamp", value).apply()
+        }
 
     override fun getProvider(): String = appContext.getString(R.string.external_directory_provider)
 
@@ -36,7 +44,6 @@ class SaveSyncManagerImpl(
     override fun isSupported(): Boolean = true
 
     override fun isConfigured(): Boolean = getDirectoryUri() != null
-
 
     override fun getLastSyncInfo(): String {
         val dateString =
@@ -57,11 +64,166 @@ class SaveSyncManagerImpl(
         }
     }
 
-    override fun sync(cores: Set<CoreID>) = flow {
-        emit(0)
-        val count = synchronized(SYNC_LOCK) { performSaveSyncForCores(cores) }
-        emit(count)
-    }.flowOn(Dispatchers.IO)
+    override fun sync(cores: Set<CoreID>) =
+        flow {
+            emit(0)
+            val count = synchronized(SYNC_LOCK) { performSaveSyncForCores(cores) }
+            emit(count)
+        }.flowOn(Dispatchers.IO)
+
+    override suspend fun isSaveFolderEmpty(): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!sharedPreferences.contains(DIRECTORY_KEY)) return@withContext false
+            val uri = getDirectoryUri() ?: throw SecurityException("Missing sync folder permission")
+            val tree = RemoteTree(uri)
+            val saves = tree.findDirectory(listOf(SAVES_DIRECTORY))
+            if (saves != null && tree.containsSave(saves)) return@withContext false
+
+            // Some providers return an empty child cursor for a deleted or disconnected tree.
+            checkNotNull(getDirectoryName(uri)) { "Sync folder unavailable" }
+            true
+        }
+
+    override fun isSrmSyncEnabled(): Boolean = sharedPreferences.getBoolean(SRM_ENABLED_KEY, false)
+
+    override fun syncSrm(cores: Set<CoreID>) =
+        flow {
+            emit(0)
+            val count = synchronized(SYNC_LOCK) { performSrmSync(uploadOnly = false) }
+            emit(count)
+        }.flowOn(Dispatchers.IO)
+
+    override fun uploadSrmOnExit(cores: Set<CoreID>): Int =
+        synchronized(SYNC_LOCK) { performSrmSync(uploadOnly = true) }
+
+    override fun checkSrmBeforePlay(cores: Set<CoreID>): SrmVersionCheck {
+        if (!isSrmSyncEnabled()) return SrmVersionCheck.DISABLED
+        val uri = getDirectoryUri() ?: return SrmVersionCheck.DISABLED
+        val tree = RemoteTree(uri)
+        val remoteDir = tree.findDirectory(listOf(SAVES_DIRECTORY)) ?: return SrmVersionCheck.UP_TO_DATE
+        val remoteEntries = tree.listSrm(remoteDir).associateBy { it.name }
+        val localFiles =
+            directoriesManager
+                .getSavesDirectory()
+                .listFiles()
+                ?.filter { it.isFile && SrmSyncEngine.isManagedSave(it.name) }
+                .orEmpty()
+
+        var result = SrmVersionCheck.UP_TO_DATE
+        localFiles.forEach { file ->
+            val remote = remoteEntries[file.name]
+            val save =
+                SrmSave(
+                    name = file.name,
+                    localModified = file.lastModified(),
+                    remoteModified = remote?.lastModified ?: 0L,
+                    localSize = file.length(),
+                    lastSyncedLocalModified = lastSyncedLocal(file.name),
+                    lastSyncedRemoteModified = lastSyncedRemote(file.name),
+                )
+            when (SrmSyncEngine.versionCheck(save, srmOptions())) {
+                SrmVersionCheck.CONFLICT -> return SrmVersionCheck.CONFLICT
+                SrmVersionCheck.REMOTE_NEWER -> result = SrmVersionCheck.REMOTE_NEWER
+                else -> Unit
+            }
+        }
+        return result
+    }
+
+    private fun srmOptions() =
+        SrmSyncOptions(
+            enabled = isSrmSyncEnabled(),
+            uploadOnExit = sharedPreferences.getBoolean(SRM_UPLOAD_ON_EXIT_KEY, true),
+            preserveConflicts = true,
+        )
+
+    private fun performSrmSync(uploadOnly: Boolean): Int {
+        if (!isSrmSyncEnabled()) return 0
+        val uri = getDirectoryUri() ?: return 0
+        val tree = RemoteTree(uri)
+        val localDir = directoriesManager.getSavesDirectory()
+        val remoteDir = tree.findDirectory(listOf(SAVES_DIRECTORY)) ?: return 0
+        val localFiles =
+            localDir
+                .listFiles()
+                ?.filter { it.isFile && SrmSyncEngine.isManagedSave(it.name) }
+                .orEmpty()
+        val remoteFiles = tree.listSrm(remoteDir)
+        val localEntries =
+            buildList {
+                localFiles.forEach {
+                    add(
+                        SrmSave(
+                            name = it.name,
+                            localModified = it.lastModified(),
+                            localSize = it.length(),
+                            lastSyncedLocalModified = lastSyncedLocal(it.name),
+                            lastSyncedRemoteModified = lastSyncedRemote(it.name),
+                        ),
+                    )
+                }
+            }
+        val remoteEntries =
+            buildList {
+                remoteFiles.forEach {
+                    add(
+                        SrmSave(
+                            name = it.name,
+                            remoteModified = it.lastModified,
+                            lastSyncedLocalModified = lastSyncedLocal(it.name),
+                            lastSyncedRemoteModified = lastSyncedRemote(it.name),
+                        ),
+                    )
+                }
+            }
+        val remoteByUri = remoteFiles.associateBy { it.name }
+
+        val plan =
+            if (uploadOnly) {
+                SrmSyncEngine.planUploadOnExit(localEntries, remoteEntries, srmOptions())
+            } else {
+                SrmSyncEngine.planSync(localEntries, remoteEntries, srmOptions())
+            }
+
+        plan.uploads.forEach { name ->
+            val local = File(localDir, name)
+            val remote = remoteByUri[name]
+            tree.pushFile(local, remoteDir, remote?.takeIf { !it.isDirectory })
+        }
+        if (!uploadOnly) {
+            plan.pulls.forEach { name ->
+                val remote = remoteByUri[name] ?: return@forEach
+                tree.pullFile(remote, File(localDir, name))
+            }
+        }
+        val remoteAfter = tree.listSrm(remoteDir).associateBy { it.name }
+        plan.applied.forEach { name ->
+            val local = File(localDir, name)
+            val remote = remoteAfter[name]
+            setLastSynced(
+                name,
+                if (local.exists()) local.lastModified() else 0L,
+                remote?.lastModified ?: 0L,
+            )
+        }
+        return plan.applied.size
+    }
+
+    private fun lastSyncedLocal(name: String): Long = sharedPreferences.getLong("$SRM_VERSION_PREFIX$name:local", 0L)
+
+    private fun lastSyncedRemote(name: String): Long = sharedPreferences.getLong("$SRM_VERSION_PREFIX$name:remote", 0L)
+
+    private fun setLastSynced(
+        name: String,
+        localModified: Long,
+        remoteModified: Long,
+    ) {
+        sharedPreferences
+            .edit()
+            .putLong("$SRM_VERSION_PREFIX$name:local", localModified)
+            .putLong("$SRM_VERSION_PREFIX$name:remote", remoteModified)
+            .apply()
+    }
 
     private fun performSaveSyncForCores(cores: Set<CoreID>): Int {
         val tree = RemoteTree(requireNotNull(getDirectoryUri()))
@@ -93,30 +255,14 @@ class SaveSyncManagerImpl(
         pulledSaves: List<File>,
         syncedStateCores: Set<CoreID>,
     ) {
-        if (pulledSaves.isEmpty()) return
-        val gameNames = pulledSaves.map { it.nameWithoutExtension }.toSet()
-        directoriesManager.getStatesDirectory().listFiles()
-            ?.filter { coreDir -> coreDir.isDirectory && syncedStateCores.none { it.coreName == coreDir.name } }
-            ?.forEach { coreDir ->
-                coreDir.listFiles()
-                    ?.filter { it.isFile && it.name.endsWith(AUTO_STATE_SUFFIX) }
-                    ?.filter { it.name.removeSuffix(AUTO_STATE_SUFFIX).substringBeforeLast(".") in gameNames }
-                    ?.forEach { moveToTrash(it, "$STATES_DIRECTORY/${coreDir.name}/${it.name}") }
-            }
-    }
-
-    private fun moveToTrash(
-        file: File,
-        path: String,
-    ) {
-        val trash = File(appContext.getExternalFilesDir(null), TRASH_DIRECTORY)
-        val target = File(trash, "${System.currentTimeMillis()}/$path")
-        target.parentFile?.mkdirs()
-        if (file.renameTo(target)) {
-            Log.i("SaveSync", "Moved $path to the trash.")
-        } else {
-            Log.w("SaveSync", "Unable to move $path to the trash.")
-        }
+        val moved =
+            AutoStateMover.moveAside(
+                statesDirectory = directoriesManager.getStatesDirectory(),
+                pulledSaves = pulledSaves,
+                syncedStateCoreNames = syncedStateCores.map { it.coreName }.toSet(),
+                trashDirectory = File(appContext.getExternalFilesDir(null), TRASH_DIRECTORY),
+            )
+        moved.forEach { Log.i("SaveSync", "Moved auto state ${it.name} to the trash.") }
     }
 
     override fun computeSavesSpace() = getSizeHumanReadable(directoriesManager.getSavesDirectory())
@@ -126,15 +272,18 @@ class SaveSyncManagerImpl(
 
     private fun getSizeHumanReadable(directory: File): String {
         val size =
-            directory.walkBottomUp()
+            directory
+                .walkBottomUp()
                 .fold(0L) { acc, file -> acc + file.length() }
-        return android.text.format.Formatter.formatShortFileSize(appContext, size)
+        return android.text.format.Formatter
+            .formatShortFileSize(appContext, size)
     }
 
     /** The selected directory, as long as we still hold read and write access to it. */
     private fun getDirectoryUri(): Uri? {
         val uri =
-            sharedPreferences.getString(DIRECTORY_KEY, null)
+            sharedPreferences
+                .getString(DIRECTORY_KEY, null)
                 ?.let { Uri.parse(it) }
                 ?: return null
 
@@ -146,14 +295,14 @@ class SaveSyncManagerImpl(
         return uri.takeIf { hasPermission }
     }
 
-    private fun getDirectoryName(treeUri: Uri): String? {
-        return runCatching {
+    private fun getDirectoryName(treeUri: Uri): String? =
+        runCatching {
             val rootUri =
                 DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-            appContext.contentResolver.query(rootUri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
+            appContext.contentResolver
+                .query(rootUri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null }
         }.getOrNull()
-    }
 
     private data class RemoteEntry(
         val uri: Uri,
@@ -166,7 +315,9 @@ class SaveSyncManagerImpl(
      * Talks to DocumentsContract directly, since DocumentFile issues a separate query for every attribute.
      * Directory listings are cached for the lifetime of a single sync.
      */
-    private inner class RemoteTree(private val treeUri: Uri) {
+    private inner class RemoteTree(
+        private val treeUri: Uri,
+    ) {
         var copied = 0
         private val contentResolver = appContext.contentResolver
         private val childrenCache = mutableMapOf<Uri, List<RemoteEntry>>()
@@ -192,6 +343,40 @@ class SaveSyncManagerImpl(
             return pulledFiles.toList()
         }
 
+        /**
+         * Lists the managed `.srm` files of a remote directory. Unlike [resolveDirectory] this
+         * never creates the folder, so an exit sync cannot leave an empty remote folder behind.
+         */
+        fun listSrm(remoteDir: Uri): List<RemoteEntry> =
+            listChildren(remoteDir).filter { !it.isDirectory && SrmSyncEngine.isManagedSave(it.name) }
+
+        fun findDirectory(segments: List<String>): Uri? =
+            segments.fold(rootUri as Uri?) { current, segment ->
+                current ?: return null
+                listChildren(current).firstOrNull { it.name == segment && it.isDirectory }?.uri
+            }
+
+        fun containsSave(directory: Uri): Boolean {
+            val pending = ArrayDeque<Uri>()
+            val visited = mutableSetOf<Uri>()
+            pending.add(directory)
+            while (pending.isNotEmpty()) {
+                val current = pending.removeLast()
+                if (!visited.add(current)) continue
+                for (child in listChildren(current)) {
+                    if (!isSafeFileName(child.name) ||
+                        isIgnoredFile(child.name) ||
+                        child.name.endsWith(".tmp")
+                    ) {
+                        continue
+                    }
+                    if (!child.isDirectory) return true
+                    pending.add(child.uri)
+                }
+            }
+            return false
+        }
+
         private fun listChildren(parent: Uri): List<RemoteEntry> {
             childrenCache[parent]?.let { return it }
 
@@ -207,6 +392,7 @@ class SaveSyncManagerImpl(
             val children: List<RemoteEntry> =
                 contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
                     check(!cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING))
+                    check(cursor.extras.getString(DocumentsContract.EXTRA_ERROR).isNullOrEmpty())
                     // Some providers do not return columns in projection order, so look them up by name.
                     val idIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)
                     val nameIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)
@@ -277,7 +463,11 @@ class SaveSyncManagerImpl(
             }
         }
 
-        private fun backup(file: File, input: java.io.InputStream, side: String) {
+        private fun backup(
+            file: File,
+            input: java.io.InputStream,
+            side: String,
+        ) {
             val base = requireNotNull(appContext.getExternalFilesDir(null))
             val relative = file.relativeTo(base)
             val backup = File(base, "sync-previous/$side/$relative")
@@ -287,7 +477,7 @@ class SaveSyncManagerImpl(
             check(tmp.renameTo(backup))
         }
 
-        private fun pushFile(
+        fun pushFile(
             localFile: File,
             remoteDir: Uri,
             existing: RemoteEntry?,
@@ -314,24 +504,25 @@ class SaveSyncManagerImpl(
             queryLastModified(target)?.let { localFile.setLastModified(it) }
         }
 
-        private fun pullFile(
+        fun pullFile(
             remote: RemoteEntry,
             localFile: File,
         ) {
             val localIsBlank = isBlankFile(localFile)
             if (localFile.exists() && remote.lastModified <= localFile.lastModified() && !localIsBlank) return
 
-            val data = requireNotNull(contentResolver.openInputStream(remote.uri)).use { input ->
-                val buffer = java.io.ByteArrayOutputStream()
-                val bytes = ByteArray(32768)
-                while (true) {
-                    val count = input.read(bytes)
-                    if (count < 0) break
-                    check(buffer.size() + count <= 64 * 1024 * 1024)
-                    buffer.write(bytes, 0, count)
+            val data =
+                requireNotNull(contentResolver.openInputStream(remote.uri)).use { input ->
+                    val buffer = java.io.ByteArrayOutputStream()
+                    val bytes = ByteArray(32768)
+                    while (true) {
+                        val count = input.read(bytes)
+                        if (count < 0) break
+                        check(buffer.size() + count <= 64 * 1024 * 1024)
+                        buffer.write(bytes, 0, count)
+                    }
+                    buffer.toByteArray()
                 }
-                buffer.toByteArray()
-            }
             // Never replace anything with a blank save, while a blank local save gives way to any real one.
             if (isBlank(data)) return
             localFile.parentFile?.mkdirs()
@@ -354,36 +545,31 @@ class SaveSyncManagerImpl(
             return DocumentsContract.createDocument(contentResolver, parent, mimeType, name)
         }
 
-        private fun queryLastModified(uri: Uri): Long? {
-            return contentResolver.query(uri, arrayOf(Document.COLUMN_LAST_MODIFIED), null, null, null)
+        fun queryLastModified(uri: Uri): Long? =
+            contentResolver
+                .query(uri, arrayOf(Document.COLUMN_LAST_MODIFIED), null, null, null)
                 ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
                 ?.takeIf { it > 0 }
-        }
     }
 
-    private fun isBlank(data: ByteArray): Boolean {
-        return data.isEmpty() || data.all { it == data[0] }
-    }
+    private fun isBlank(data: ByteArray): Boolean = data.isEmpty() || data.all { it == data[0] }
 
     /** Only save RAM sized files are inspected. States are compressed and never uniform. */
-    private fun isBlankFile(file: File): Boolean {
-        return file.isFile && file.length() <= BLANK_CHECK_MAX_BYTES && isBlank(file.readBytes())
-    }
+    private fun isBlankFile(file: File): Boolean =
+        file.isFile && file.length() <= BLANK_CHECK_MAX_BYTES && isBlank(file.readBytes())
 
-    private fun isSafeFileName(name: String): Boolean {
-        return name.isNotEmpty() && name != "." && name != ".." && !name.contains('/')
-    }
+    private fun isSafeFileName(name: String): Boolean =
+        name.isNotEmpty() && name != "." && name != ".." && !name.contains('/')
 
     /**
      * Skips AtomicFile leftovers, hidden files (e.g. the metadata folders of sync applications) and
      * Syncthing conflict copies.
      */
-    private fun isIgnoredFile(name: String): Boolean {
-        return name.endsWith(".new") ||
+    private fun isIgnoredFile(name: String): Boolean =
+        name.endsWith(".new") ||
             name.endsWith(".bak") ||
             name.startsWith(".") ||
             name.contains(".sync-conflict-")
-    }
 
     companion object {
         private val SYNC_LOCK = Object()
@@ -396,9 +582,10 @@ class SaveSyncManagerImpl(
         private const val BLANK_CHECK_MAX_BYTES = 2L * 1024 * 1024
 
         private const val TRASH_DIRECTORY = "save-sync-trash"
-        private const val AUTO_STATE_SUFFIX = ".state"
-
 
         const val DIRECTORY_KEY = "folder-sync-directory"
+        private const val SRM_ENABLED_KEY = "srm-sync-opt-in"
+        private const val SRM_UPLOAD_ON_EXIT_KEY = "srm-upload-on-exit"
+        private const val SRM_VERSION_PREFIX = "srm-last-synced-"
     }
 }

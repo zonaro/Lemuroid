@@ -30,11 +30,17 @@ class JavaRestartActivity : ComponentActivity() {
             val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
             val gameProcess = "$packageName:game"
             var steps = 0
-            while (steps < MAX_WAIT_STEPS && manager.runningAppProcesses.orEmpty().any { it.processName == gameProcess }) {
+            while (steps < MAX_WAIT_STEPS &&
+                manager.runningAppProcesses.orEmpty().any { it.processName == gameProcess }
+            ) {
                 delay(WAIT_STEP_MS)
                 steps++
             }
-            if (extras != null) startActivity(Intent(this@JavaRestartActivity, JavaGameActivity::class.java).putExtras(extras))
+            if (extras !=
+                null
+            ) {
+                startActivity(Intent(this@JavaRestartActivity, JavaGameActivity::class.java).putExtras(extras))
+            }
             finish()
         }
     }

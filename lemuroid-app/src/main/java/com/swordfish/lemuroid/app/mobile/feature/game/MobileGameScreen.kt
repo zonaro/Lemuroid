@@ -1,12 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.feature.game
 
-import com.swordfish.lemuroid.app.mobile.shared.compose.TouchControlsAppearanceEditor
-import com.swordfish.lemuroid.app.mobile.shared.compose.GraphicPad
-import com.swordfish.lemuroid.app.mobile.shared.compose.rememberOverlay
-import androidx.compose.ui.draw.alpha
-import androidx.compose.material3.Switch
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import android.graphics.RectF
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,13 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Height
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
@@ -52,8 +48,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntRect
 import androidx.compose.ui.unit.toRect
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidDialog
 import androidx.constraintlayout.compose.ConstraintLayout
+import com.swordfish.lemuroid.app.mobile.shared.compose.GraphicPad
+import com.swordfish.lemuroid.app.mobile.shared.compose.TouchControlsAppearanceEditor
+import com.swordfish.lemuroid.app.mobile.shared.compose.rememberOverlay
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidDialog
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.GameSurface
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
@@ -88,14 +87,16 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         }
 
         val controllerConfigState = viewModel.getTouchControllerConfig().collectAsState(null)
-        val touchControlsVisibleState = viewModel.isTouchControllerVisible().collectAsState(false)
+        val enabledDevices = remember(viewModel) { viewModel.inputs.getEnabledInputDevices() }.collectAsState(null)
+        val touchControlsVisible = enabledDevices.value?.isEmpty() == true
+        val flipPadConnected = enabledDevices.value.orEmpty().any { FlipPad.matches(it.name, it.sources) }
         val density = LocalDensity.current
         val insets = WindowInsets.displayCutout
         val settingsFlow = remember(viewModel, density, insets) { viewModel.getTouchControlsSettings(density, insets) }
         val touchControllerSettingsState = settingsFlow.collectAsState(null)
 
         val touchControllerSettings = touchControllerSettingsState.value
-        val graphic = rememberOverlay(if (touchControlsVisibleState.value) touchControllerSettings?.overlay.orEmpty() else "")
+        val graphic = rememberOverlay(if (touchControlsVisible) touchControllerSettings?.overlay.orEmpty() else "")
         val currentControllerConfig = controllerConfigState.value
 
         val tiltConfiguration = viewModel.getTiltConfiguration().collectAsState(TiltConfiguration.Disabled)
@@ -125,7 +126,10 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             simulatedState = tiltSimulatedStates,
             simulatedControlIds = tiltSimulatedControls,
         ) {
-            val windowSize = LocalWindowInfo.current.containerSize.toIntRect().toRect()
+            val windowSize =
+                LocalWindowInfo.current.containerSize
+                    .toIntRect()
+                    .toRect()
             val fullScreenPosition = remember { mutableStateOf(windowSize) }
             val viewportPosition = remember { mutableStateOf(windowSize) }
 
@@ -142,7 +146,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             )
 
             val fullPos = fullScreenPosition.value
-            val viewPos = viewportPosition.value
+            val viewPos = FlipPad.viewport(fullPos, viewportPosition.value, density, flipPadConnected)
 
             LaunchedEffect(fullPos, viewPos) {
                 val viewport =
@@ -158,81 +162,94 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             if (graphic != null && touchControllerSettings != null && currentControllerConfig != null) {
                 Box(Modifier.fillMaxSize().onGloballyPositioned { viewportPosition.value = it.boundsInRoot() })
                 MenuEditTouchControls(viewModel, currentControllerConfig, touchControllerSettings)
-            } else ConstraintLayout(
-                modifier = Modifier.fillMaxSize(),
-                constraintSet =
-                    GameScreenLayout.buildConstraintSet(
-                        isLandscape,
-                        currentControllerConfig?.allowTouchOverlay ?: true,
-                    ),
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW)
-                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
-                            .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
-                )
+            } else {
+                ConstraintLayout(
+                    modifier = Modifier.fillMaxSize(),
+                    constraintSet =
+                        GameScreenLayout.buildConstraintSet(
+                            isLandscape,
+                            currentControllerConfig?.allowTouchOverlay ?: true,
+                        ),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW)
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                                .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
+                    )
 
-                val isVisible =
-                    touchControllerSettings != null &&
-                        currentControllerConfig != null &&
-                        touchControlsVisibleState.value
+                    val isVisible =
+                        touchControllerSettings != null &&
+                            currentControllerConfig != null &&
+                            touchControlsVisible
 
-                if (isVisible) {
-                    val theme =
-                        remember(touchControllerSettings.transparentBackground, touchControllerSettings.skin) {
-                            LemuroidPadTheme(touchControllerSettings.transparentBackground, touchControllerSettings.skin)
+                    if (isVisible) {
+                        val theme =
+                            remember(touchControllerSettings.transparentBackground, touchControllerSettings.skin) {
+                                LemuroidPadTheme(
+                                    touchControllerSettings.transparentBackground,
+                                    touchControllerSettings.skin,
+                                )
+                            }
+                        CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
+                            if (!isLandscape) {
+                                PadContainer(
+                                    modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_BOTTOM_CONTAINER),
+                                )
+                            } else if (!currentControllerConfig.allowTouchOverlay) {
+                                PadContainer(
+                                    modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_CONTAINER),
+                                )
+                                PadContainer(
+                                    modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_CONTAINER),
+                                )
+                            }
+
+                            leftGamePad?.invoke(
+                                this,
+                                Modifier
+                                    .layoutId(
+                                        GameScreenLayout.CONSTRAINTS_LEFT_PAD,
+                                    ).alpha(touchControllerSettings.opacity.coerceIn(0.1f, 1f)),
+                                touchControllerSettings,
+                            )
+                            rightGamePad?.invoke(
+                                this,
+                                Modifier
+                                    .layoutId(
+                                        GameScreenLayout.CONSTRAINTS_RIGHT_PAD,
+                                    ).alpha(touchControllerSettings.opacity.coerceIn(0.1f, 1f)),
+                                touchControllerSettings,
+                            )
+
+                            GameScreenRunningCentralMenu(
+                                modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_CONTAINER),
+                                controllerConfig = currentControllerConfig,
+                                touchControllerSettings = touchControllerSettings,
+                                viewModel = viewModel,
+                            )
                         }
-                    CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
-                        if (!isLandscape) {
-                            PadContainer(
-                                modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_BOTTOM_CONTAINER),
-                            )
-                        } else if (!currentControllerConfig.allowTouchOverlay) {
-                            PadContainer(
-                                modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_CONTAINER),
-                            )
-                            PadContainer(
-                                modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_CONTAINER),
-                            )
-                        }
-
-                        leftGamePad?.invoke(
-                            this,
-                            Modifier.layoutId(
-                                GameScreenLayout.CONSTRAINTS_LEFT_PAD,
-                            ).alpha(touchControllerSettings.opacity.coerceIn(0.1f, 1f)),
-                            touchControllerSettings,
-                        )
-                        rightGamePad?.invoke(
-                            this,
-                            Modifier.layoutId(
-                                GameScreenLayout.CONSTRAINTS_RIGHT_PAD,
-                            ).alpha(touchControllerSettings.opacity.coerceIn(0.1f, 1f)),
-                            touchControllerSettings,
-                        )
-
-                        GameScreenRunningCentralMenu(
-                            modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_CONTAINER),
-                            controllerConfig = currentControllerConfig,
-                            touchControllerSettings = touchControllerSettings,
-                            viewModel = viewModel,
-                        )
                     }
                 }
             }
         }
         if (graphic != null && touchControllerSettings != null) {
-            GraphicPad(graphic, Modifier.fillMaxSize().alpha(touchControllerSettings.opacity), viewModel.touchControls::graphicInput)
+            GraphicPad(
+                graphic,
+                Modifier.fillMaxSize().alpha(touchControllerSettings.opacity),
+                viewModel.touchControls::graphicInput,
+            )
         }
-        val match = com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay.status.collectAsState()
+        val match =
+            com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay.status
+                .collectAsState()
         LaunchedEffect(match.value.active) {
             if (viewModel.isLocalCable && match.value.active && viewModel.touchControls.touchPort.value != 0) {
                 viewModel.touchControls.nextPlayer()
             }
         }
-        if (viewModel.isLocalCable && !match.value.active && touchControlsVisibleState.value) {
+        if (viewModel.isLocalCable && !match.value.active && touchControlsVisible) {
             val player = viewModel.touchControls.touchPort.collectAsState()
             androidx.compose.material3.FilledTonalButton(
                 modifier = Modifier.align(Alignment.TopEnd),
@@ -415,18 +432,28 @@ internal fun AlphaControls(
     send: (List<gg.padkit.inputevents.InputEvent>) -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val manager = remember {
-        TouchControllerSettingsManager(com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper.getSharedPreferences(context))
-    }
+    val manager =
+        remember {
+            TouchControllerSettingsManager(
+                com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+                    .getSharedPreferences(context),
+            )
+        }
     val pads = config.getTouchControllerConfig()
     val density = LocalDensity.current
     val insets = WindowInsets.displayCutout
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = constraints.maxWidth > constraints.maxHeight
-        val orientation = if (landscape) TouchControllerSettingsManager.Orientation.LANDSCAPE else TouchControllerSettingsManager.Orientation.PORTRAIT
-        val settings = remember(config, orientation, density, insets) {
-            manager.observeSettings(config.touchControllerID, orientation, density, insets)
-        }.collectAsState(TouchControllerSettingsManager.Settings()).value
+        val orientation =
+            if (landscape) {
+                TouchControllerSettingsManager.Orientation.LANDSCAPE
+            } else {
+                TouchControllerSettingsManager.Orientation.PORTRAIT
+            }
+        val settings =
+            remember(config, orientation, density, insets) {
+                manager.observeSettings(config.touchControllerID, orientation, density, insets)
+            }.collectAsState(TouchControllerSettingsManager.Settings()).value
         val graphic = rememberOverlay(settings.overlay)
         PadKit(
             modifier = Modifier.fillMaxSize(),
@@ -437,22 +464,39 @@ internal fun AlphaControls(
         ) {
             ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),
-                constraintSet = GameScreenLayout.buildConstraintSet(graphic != null || landscape, graphic != null || config.allowTouchOverlay),
+                constraintSet =
+                    GameScreenLayout.buildConstraintSet(
+                        graphic != null || landscape,
+                        graphic != null || config.allowTouchOverlay,
+                    ),
             ) {
                 androidx.compose.ui.viewinterop.AndroidView(
                     factory = { player.surfaceView },
                     modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW),
                 )
                 val theme = remember(settings) { LemuroidPadTheme(settings.transparentBackground, settings.skin) }
-                if (graphic == null) CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
-                    pads.leftComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD).alpha(settings.opacity), settings)
-                    pads.rightComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD).alpha(settings.opacity), settings)
+                if (graphic == null) {
+                    CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
+                        pads.leftComposable.invoke(
+                            this,
+                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD).alpha(settings.opacity),
+                            settings,
+                        )
+                        pads.rightComposable.invoke(
+                            this,
+                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD).alpha(settings.opacity),
+                            settings,
+                        )
+                    }
                 }
             }
         }
         if (graphic != null) {
             GraphicPad(graphic, Modifier.fillMaxSize().alpha(settings.opacity)) { code, pressed ->
-                player.sendKeyEvent(if (pressed) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP, code)
+                player.sendKeyEvent(
+                    if (pressed) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP,
+                    code,
+                )
             }
         }
     }

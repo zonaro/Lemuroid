@@ -66,11 +66,13 @@ class HomeDynamicRows(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun becauseYouPlayedRow(): Flow<Row?> {
         val dao = retrogradeDb.gameDao()
-        return dao.selectLastPlayed()
+        return dao
+            .selectLastPlayed()
             .distinctUntilChanged { old, new -> old?.id == new?.id && old?.titleWithoutTags == new?.titleWithoutTags }
             .flatMapLatest { lastPlayed ->
                 if (lastPlayed == null) return@flatMapLatest flowOf(null)
-                dao.selectSimilarNotPlayed(lastPlayed.id, lastPlayed.developer, lastPlayed.systemId, MAX_ITEMS)
+                dao
+                    .selectSimilarNotPlayed(lastPlayed.id, lastPlayed.developer, lastPlayed.systemId, MAX_ITEMS)
                     .map { games ->
                         Row(
                             KEY_BECAUSE_YOU_PLAYED,
@@ -82,8 +84,10 @@ class HomeDynamicRows(
             }
     }
 
-    private fun recentlyAddedRow(): Flow<Row?> {
-        return retrogradeDb.gameDao().selectRecentlyAdded(MAX_ITEMS)
+    private fun recentlyAddedRow(): Flow<Row?> =
+        retrogradeDb
+            .gameDao()
+            .selectRecentlyAdded(MAX_ITEMS)
             .map { games ->
                 Row(
                     KEY_RECENTLY_ADDED,
@@ -92,11 +96,12 @@ class HomeDynamicRows(
                     Placement.BEFORE_DISCOVER,
                 )
             }
-    }
 
     private fun playAgainRow(): Flow<Row?> {
         val playedBefore = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(PLAY_AGAIN_DAYS)
-        return retrogradeDb.gameDao().selectPlayedBefore(playedBefore, MAX_ITEMS)
+        return retrogradeDb
+            .gameDao()
+            .selectPlayedBefore(playedBefore, MAX_ITEMS)
             .map { games ->
                 Row(
                     KEY_PLAY_AGAIN,
@@ -112,7 +117,8 @@ class HomeDynamicRows(
         val dao = retrogradeDb.gameDao()
         val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
 
-        return dao.selectSystemsWithCount()
+        return dao
+            .selectSystemsWithCount()
             .map { systems ->
                 // A different system every day, among the ones with enough games.
                 val candidates =
@@ -121,12 +127,12 @@ class HomeDynamicRows(
                         .map { it.systemId }
                         .sorted()
                 candidates.getOrNull(day % candidates.size.coerceAtLeast(1))
-            }
-            .distinctUntilChanged()
+            }.distinctUntilChanged()
             .flatMapLatest { systemId ->
                 if (systemId == null) return@flatMapLatest flowOf(null)
                 val system = GameSystem.findById(systemId)
-                dao.selectBySystemShuffled(systemId, day + 1, MAX_ITEMS)
+                dao
+                    .selectBySystemShuffled(systemId, day + 1, MAX_ITEMS)
                     .map { games ->
                         Row(
                             KEY_SYSTEM_CLASSICS,
@@ -141,12 +147,14 @@ class HomeDynamicRows(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun moreFromDeveloperRow(): Flow<Row?> {
         val dao = retrogradeDb.gameDao()
-        return dao.selectTopDeveloper()
+        return dao
+            .selectTopDeveloper()
             .map { it?.takeIf { developer -> developer.count >= MIN_DEVELOPER_GAMES }?.developer }
             .distinctUntilChanged()
             .flatMapLatest { developer ->
                 if (developer == null) return@flatMapLatest flowOf(null)
-                dao.selectByDeveloper(developer, MAX_ITEMS)
+                dao
+                    .selectByDeveloper(developer, MAX_ITEMS)
                     .map { games ->
                         Row(
                             KEY_MORE_FROM_DEVELOPER,

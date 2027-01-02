@@ -2,7 +2,12 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 
 import com.swordfish.lemuroid.lib.game.PatchSession
 import com.swordfish.lemuroid.lib.library.db.entity.Game
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
 
@@ -14,7 +19,10 @@ class PatchSessionTest {
             val key = PatchSession.key("gba", "rom", "patch")
             val name = PatchSession.fileName("Tradução.bps", key, "gba")
             assertTrue(name.startsWith("Tradução-"))
-            assertNotEquals(name, PatchSession.fileName("Tradução.bps", PatchSession.key("gba", "rom2", "patch"), "gba"))
+            assertNotEquals(
+                name,
+                PatchSession.fileName("Tradução.bps", PatchSession.key("gba", "rom2", "patch"), "gba"),
+            )
             val bytes = byteArrayOf(1, 2)
             val a = PatchSession.create(dir, name, bytes)
             val b = PatchSession.create(dir, name, bytes)

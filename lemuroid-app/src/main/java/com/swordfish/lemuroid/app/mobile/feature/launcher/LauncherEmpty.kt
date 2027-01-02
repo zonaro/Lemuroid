@@ -39,7 +39,14 @@ fun EmptyLibraryContent(
 ) {
     val screen = state.emptyScreen
     if (screen == EmptyScreen.NOTHING) return
-    val title = if (screen == EmptyScreen.SEARCHING) R.string.launcher_empty_searching else R.string.launcher_empty_title
+    val title =
+        if (screen ==
+            EmptyScreen.SEARCHING
+        ) {
+            R.string.launcher_empty_searching
+        } else {
+            R.string.launcher_empty_title
+        }
     Text(stringResource(title), color = ink, fontSize = titleSize, fontWeight = titleWeight)
     if (screen == EmptyScreen.PICK_FOLDER) {
         Spacer(Modifier.height(16.dp))

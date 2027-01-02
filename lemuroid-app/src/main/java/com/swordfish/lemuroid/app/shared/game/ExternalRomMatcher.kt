@@ -36,22 +36,25 @@ object ExternalRomMatcher {
     ): Game? {
         if (candidates.size <= 1) return candidates.firstOrNull()
         val wanted = pathParts(requested)
-        val scores = candidates.groupBy { game ->
-            val parts = pathParts(game.fileUri)
-            var same = 0
-            while (same < wanted.size && same < parts.size &&
-                wanted[wanted.size - 1 - same].equals(parts[parts.size - 1 - same], ignoreCase = true)
-            ) {
-                same++
+        val scores =
+            candidates.groupBy { game ->
+                val parts = pathParts(game.fileUri)
+                var same = 0
+                while (same < wanted.size &&
+                    same < parts.size &&
+                    wanted[wanted.size - 1 - same].equals(parts[parts.size - 1 - same], ignoreCase = true)
+                ) {
+                    same++
+                }
+                same
             }
-            same
-        }
         return scores.maxByOrNull { it.key }?.value?.singleOrNull()
     }
 
     /** Folder and file names of a path or URI, decoded, so "%2F" and ":" separators count too. */
     fun pathParts(uri: String): List<String> =
-        Uri.decode(uri)
+        Uri
+            .decode(uri)
             .split('/', ':', '\\')
             .filter { it.isNotBlank() }
 

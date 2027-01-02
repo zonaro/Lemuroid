@@ -45,7 +45,12 @@ object SessionTools {
         } catch (_: Exception) {
             enabled = false
             clear()
-            Toast.makeText(context, "Retrocesso indisponível para este núcleo ou estado acima de 16 MiB", Toast.LENGTH_LONG).show()
+            Toast
+                .makeText(
+                    context,
+                    "Retrocesso indisponível para este núcleo ou estado acima de 16 MiB",
+                    Toast.LENGTH_LONG,
+                ).show()
         }
     }
 
@@ -63,7 +68,10 @@ object SessionTools {
         }
     }
 
-    suspend fun cheat(context: Context, code: String) {
+    suspend fun cheat(
+        context: Context,
+        code: String,
+    ) {
         if (CartridgeNetplay.blocksStateChanges) return
         try {
             require(code.length <= 1024 && code.none { it.code < 32 })

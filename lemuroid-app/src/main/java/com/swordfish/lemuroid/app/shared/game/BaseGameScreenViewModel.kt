@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelInput
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSaves
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSideEffects
@@ -26,12 +28,11 @@ import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
-import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
+import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.libretrodroid.RetroException
 import com.swordfish.libretrodroid.Variable
 import com.swordfish.libretrodroid.session.LibretroDroidSession
@@ -40,15 +41,16 @@ import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
 import gg.padkit.inputstate.InputState
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 class BaseGameScreenViewModel(
@@ -63,6 +65,7 @@ class BaseGameScreenViewModel(
     savesManager: SavesManager,
     statesManager: StatesManager,
     statesPreviewManager: StatesPreviewManager,
+    private val saveSyncManager: SaveSyncManager?,
     private val coreVariablesManager: CoreVariablesManager,
     private val rumbleManager: RumbleManager,
     gameLoader: GameLoader,
@@ -85,7 +88,11 @@ class BaseGameScreenViewModel(
     internal val touchControls =
         GameViewModelTouchControls(
             settingsManager,
-            TouchControllerSettingsManager(com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper.getSharedPreferences(appContext), system.id.dbname),
+            TouchControllerSettingsManager(
+                com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+                    .getSharedPreferences(appContext),
+                system.id.dbname,
+            ),
             inputs,
             tilt,
             sideEffects,
@@ -104,6 +111,20 @@ class BaseGameScreenViewModel(
             sideEffects,
         )
 
+    private suspend fun prepareSrmSync() {
+        if (saveSyncManager?.isSrmSyncEnabled() != true) return
+        try {
+            withTimeoutOrNull(SRM_SYNC_TIMEOUT_MS) {
+                // The initial emission only reports that synchronization has started.
+                saveSyncManager.syncSrm(setOf(systemCoreConfig.coreID)).collect()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.w(error, "Save sync before launch failed; using local saves")
+        }
+    }
+
     data class GameState(
         val video: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings? = null,
         val session: SessionState = SessionState.Closed,
@@ -120,6 +141,7 @@ class BaseGameScreenViewModel(
     init {
         viewModelScope.launch {
             try {
+                prepareSrmSync()
                 startGame(gameLoader, game, requestLoadSave)
             } catch (e: Exception) {
                 reportStartupError(e)
@@ -139,7 +161,11 @@ class BaseGameScreenViewModel(
             is CartridgeNetplay.Event.Joined -> appContext.getString(R.string.cartridge_netplay_joined, event.player)
             is CartridgeNetplay.Event.PlayersChanged ->
                 appContext.getString(
-                    if (event.joined) R.string.cartridge_netplay_player_joined else R.string.cartridge_netplay_player_left,
+                    if (event.joined) {
+                        R.string.cartridge_netplay_player_joined
+                    } else {
+                        R.string.cartridge_netplay_player_left
+                    },
                     event.players,
                 )
             is CartridgeNetplay.Event.Failed -> appContext.getString(NetplayTexts.error(event.error))
@@ -182,12 +208,13 @@ class BaseGameScreenViewModel(
                 .first()
                 .gameData
 
-        val video = com.swordfish.lemuroid.app.shared.settings.GameVideoSettings(
-            settingsManager.performanceMode(),
-            settingsManager.screenFilter(),
-            if (settingsManager.hdMode()) settingsManager.hdModeQuality() else null,
-            settingsManager.enableImmersiveMode(),
-        )
+        val video =
+            com.swordfish.lemuroid.app.shared.settings.GameVideoSettings(
+                settingsManager.performanceMode(),
+                settingsManager.screenFilter(),
+                if (settingsManager.hdMode()) settingsManager.hdModeQuality() else null,
+                settingsManager.enableImmersiveMode(),
+            )
         mutableState.update { it.copy(video = video) }
         val config = GameSessionConfig.build(appContext, data, systemCoreConfig, settingsManager, video)
 
@@ -201,8 +228,9 @@ class BaseGameScreenViewModel(
             .collect { sessionState ->
                 mutableState.update { it.copy(session = sessionState) }
                 if (sessionState is SessionState.Failed) {
-                    val errorCode = (sessionState.error as? RetroException)?.errorCode
-                        ?: LibretroDroidSession.ERROR_GENERIC
+                    val errorCode =
+                        (sessionState.error as? RetroException)?.errorCode
+                            ?: LibretroDroidSession.ERROR_GENERIC
 
                     sideEffects.requestFailureFinish(
                         GameMessages.gameErrorMessage(
@@ -268,8 +296,6 @@ class BaseGameScreenViewModel(
         touchControls.updateScreenOrientation(orientation)
     }
 
-    fun isTouchControllerVisible(): Flow<Boolean> = touchControls.isTouchControllerVisible()
-
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()
 
     fun changeTiltConfiguration(tiltConfig: TiltConfiguration) {
@@ -316,13 +342,14 @@ class BaseGameScreenViewModel(
     fun toggleFastForward() {
         if (state.value.session != SessionState.Ready) return
         LibretroDroidSession.apply {
-            frameSpeed = when (frameSpeed) {
-                1 -> 2
-                2 -> 4
-                4 -> 8
-                8 -> 16
-                else -> 1
-            }
+            frameSpeed =
+                when (frameSpeed) {
+                    1 -> 2
+                    2 -> 4
+                    4 -> 8
+                    8 -> 16
+                    else -> 1
+                }
         }
     }
 
@@ -395,4 +422,8 @@ class BaseGameScreenViewModel(
     ): Boolean = inputs.sendKeyEvent(keyCode, event)
 
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
+
+    private companion object {
+        private const val SRM_SYNC_TIMEOUT_MS = 20_000L
+    }
 }

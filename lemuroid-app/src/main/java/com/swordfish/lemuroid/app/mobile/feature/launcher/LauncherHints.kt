@@ -19,12 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixScale
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -87,7 +87,13 @@ fun LauncherHint.label(game: Game?): String =
             LauncherHint.Action.PLAY -> R.string.launcher_key_play
             LauncherHint.Action.BACK -> R.string.launcher_key_back
             LauncherHint.Action.FAVORITE ->
-                if (badge == null && game?.isFavorite == true) R.string.launcher_key_favorited else R.string.launcher_key_favorite
+                if (badge == null &&
+                    game?.isFavorite == true
+                ) {
+                    R.string.launcher_key_favorited
+                } else {
+                    R.string.launcher_key_favorite
+                }
             LauncherHint.Action.SURPRISE -> R.string.launcher_key_surprise
             LauncherHint.Action.SETTINGS -> R.string.launcher_key_settings
         },
@@ -108,9 +114,13 @@ fun LauncherHint.onClick(
 ): () -> Unit =
     when (action) {
         LauncherHint.Action.OPEN -> actions.onOpen
-        LauncherHint.Action.PLAY -> { { game?.let(actions.onPlay) } }
+        LauncherHint.Action.PLAY -> {
+            { game?.let(actions.onPlay) }
+        }
         LauncherHint.Action.BACK -> actions.onBack
-        LauncherHint.Action.FAVORITE -> { { game?.let(actions.onFavorite) } }
+        LauncherHint.Action.FAVORITE -> {
+            { game?.let(actions.onFavorite) }
+        }
         LauncherHint.Action.SURPRISE -> actions.onSurprise
         LauncherHint.Action.SETTINGS -> actions.onSettings
     }

@@ -6,7 +6,12 @@ import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class PadSkin(val id: String, val label: String, val base: Color, val accent: Color) {
+enum class PadSkin(
+    val id: String,
+    val label: String,
+    val base: Color,
+    val accent: Color,
+) {
     Classic("default", "Clássico", Color.White, Color.Black),
     Arcade("arcade", "Arcade", Color(0xFF19142E), Color(0xFFFF5284)),
     Jade("jade", "Jade", Color(0xFF103C39), Color(0xFF88FFD2)),
@@ -14,16 +19,34 @@ enum class PadSkin(val id: String, val label: String, val base: Color, val accen
     Night("night", "Noite", Color(0xFF11151D), Color(0xFFA7CEFF)),
 }
 
-class LemuroidPadTheme(private val transparentBackground: Boolean = false, skin: String = "default") {
+class LemuroidPadTheme(
+    private val transparentBackground: Boolean = false,
+    skin: String = "default",
+) {
     private val palette = PadSkin.values().firstOrNull { it.id == skin } ?: PadSkin.Classic
     private val custom = skin.takeIf { it.matches(Regex("rgb:[0-9a-fA-F]{6}:[0-9a-fA-F]{6}")) }
+
     private fun color(hex: String) = Color(0xFF000000L or hex.toLong(16))
+
     private val base = custom?.let { color(it.substring(4, 10)) } ?: palette.base
     private val accent = custom?.let { color(it.substring(11)) } ?: palette.accent
     private val classic = custom == null && palette == PadSkin.Classic
-    private fun surface(pressed: Boolean, opacity: Float): Color {
+
+    private fun surface(
+        pressed: Boolean,
+        opacity: Float,
+    ): Color {
         val color = if (pressed) accent else base
-        return color.copy(alpha = if (classic || transparentBackground) opacity else (opacity * 2.5f).coerceAtMost(0.94f))
+        return color.copy(
+            alpha =
+                if (classic ||
+                    transparentBackground
+                ) {
+                    opacity
+                } else {
+                    (opacity * 2.5f).coerceAtMost(0.94f)
+                },
+        )
     }
 
     private fun gray(
@@ -82,4 +105,3 @@ val LocalLemuroidPadTheme =
     compositionLocalOf<LemuroidPadTheme> {
         error("LemuroidPadTheme is missing")
     }
-

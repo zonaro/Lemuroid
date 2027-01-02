@@ -32,9 +32,8 @@ class RealBuildInfo : BuildInfo {
 class DeviceSettingsDetector(
     private val buildInfo: BuildInfo = RealBuildInfo(),
 ) {
-    fun isGpdXdPlusCleanRom(): Boolean {
-        return "GPD".equals(buildInfo.manufacturer, ignoreCase = true)
-            && buildInfo.model.contains("XD Plus", ignoreCase = true)
-            && buildInfo.display.contains("CleanROM", ignoreCase = true)
-    }
+    fun isGpdXdPlusCleanRom(): Boolean =
+        "GPD".equals(buildInfo.manufacturer, ignoreCase = true) &&
+            buildInfo.model.contains("XD Plus", ignoreCase = true) &&
+            buildInfo.display.contains("CleanROM", ignoreCase = true)
 }

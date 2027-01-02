@@ -63,13 +63,34 @@ class CustomCoverManager(
 
     /** Deletes only files owned by this manager. */
     fun deleteCoverUri(uri: String?) {
-        if (uri == null || Uri.parse(uri).scheme != "file") return
-        val file = Uri.parse(uri).path?.let(::File) ?: return
-        if (file.parentFile?.canonicalFile == getCoversDirectory().canonicalFile) file.delete()
+        val file = customCoverFile(uri, appContext) ?: return
+        file.delete()
     }
 
     /** Deletes the stored covers when games are removed from the library. */
     fun deleteCoversForGames(games: List<Game>) {
         games.forEach { deleteCoverUri(it.coverFrontUrl) }
+    }
+
+    companion object {
+        /** True when the URI points to a cover picked by the user in the editor. */
+        fun isCustomCoverUri(
+            uri: String?,
+            appContext: Context,
+        ): Boolean = customCoverFile(uri, appContext) != null
+
+        private fun customCoverFile(
+            uri: String?,
+            appContext: Context,
+        ): File? {
+            if (uri == null) return null
+            val parsed = runCatching { Uri.parse(uri) }.getOrNull() ?: return null
+            if (parsed.scheme != "file") return null
+            val file = parsed.path?.let(::File) ?: return null
+            val coversDir = File(appContext.getExternalFilesDir(null), "custom-covers")
+            return runCatching {
+                file.takeIf { it.parentFile?.canonicalFile == coversDir.canonicalFile }
+            }.getOrNull()
+        }
     }
 }

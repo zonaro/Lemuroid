@@ -2,11 +2,11 @@
 package com.swordfish.touchinput.radial.layouts
 
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import com.swordfish.lemuroid.common.graphics.GraphicsUtils.rotatePoint
@@ -56,10 +56,18 @@ object J2MEPad {
     /** Modo B: teclado do celular, 3 colunas e 4 fileiras, dentro do círculo. */
     val NUMPAD_KEYS =
         listOf(
-            KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3,
-            KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_6,
-            KeyEvent.KEYCODE_7, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_9,
-            KeyEvent.KEYCODE_STAR, KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_POUND,
+            KeyEvent.KEYCODE_1,
+            KeyEvent.KEYCODE_2,
+            KeyEvent.KEYCODE_3,
+            KeyEvent.KEYCODE_4,
+            KeyEvent.KEYCODE_5,
+            KeyEvent.KEYCODE_6,
+            KeyEvent.KEYCODE_7,
+            KeyEvent.KEYCODE_8,
+            KeyEvent.KEYCODE_9,
+            KeyEvent.KEYCODE_STAR,
+            KeyEvent.KEYCODE_0,
+            KeyEvent.KEYCODE_POUND,
         ).mapIndexed { index, key ->
             key to Offset(-0.56f + 0.56f * (index % 3), -0.69f + 0.46f * (index / 3))
         }
@@ -81,9 +89,10 @@ object J2MEPad {
         val angle = rotation * TouchControllerSettingsManager.MAX_ROTATION.toDouble()
         val keys = if (numpad) NUMPAD_KEYS else SIMPLE_KEYS
         val size = if (numpad) NUMPAD_SIZE else SIMPLE_SIZE
-        return keys.map { (key, position) ->
-            Anchor(rotatePoint(position, angle), persistentSetOf(Id.Key(key)), size)
-        }.toPersistentList()
+        return keys
+            .map { (key, position) ->
+                Anchor(rotatePoint(position, angle), persistentSetOf(Id.Key(key)), size)
+            }.toPersistentList()
     }
 }
 
@@ -136,11 +145,12 @@ fun PadKitScope.J2MERight(
     val keys = if (numpad) J2MEPad.NUMPAD_KEYS else J2MEPad.SIMPLE_KEYS
     val foregrounds =
         remember(numpad) {
-            keys.associate { (key, _) ->
-                Id.Key(key) to @Composable { pressed: State<Boolean> ->
-                    LemuroidButtonForeground(pressed = pressed, label = J2MEPad.label(key))
-                }
-            }.toPersistentMap()
+            keys
+                .associate { (key, _) ->
+                    Id.Key(key) to @Composable { pressed: State<Boolean> ->
+                        LemuroidButtonForeground(pressed = pressed, label = J2MEPad.label(key))
+                    }
+                }.toPersistentMap()
         }
 
     BaseLayoutRight(

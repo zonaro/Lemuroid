@@ -1,13 +1,13 @@
 package com.swordfish.lemuroid.lib.core.assetsmanager
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.swordfish.lemuroid.lib.core.CoreUpdater
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import androidx.core.content.edit
 
 class DolphinAssetsManager : CoreID.AssetsManager {
     override suspend fun clearAssets(directoriesManager: DirectoriesManager) {
@@ -61,7 +61,9 @@ class DolphinAssetsManager : CoreID.AssetsManager {
 
     companion object {
         private const val DOLPHIN_ASSETS_VERSION = "1.18"
-        private const val DOLPHIN_ASSETS_URL = "https://github.com/Swordfish90/LemuroidCores/raw/$DOLPHIN_ASSETS_VERSION/assets/dolphin.zip"
+        private const val DOLPHIN_ASSETS_URL =
+            "https://github.com/Swordfish90/LemuroidCores/raw/$DOLPHIN_ASSETS_VERSION/assets/" +
+                "dolphin.zip"
         private const val DOLPHIN_ASSETS_VERSION_KEY = "dolphin_assets_version_key"
         private const val DOLPHIN_ASSETS_FOLDER_NAME = "dolphin-emu"
     }

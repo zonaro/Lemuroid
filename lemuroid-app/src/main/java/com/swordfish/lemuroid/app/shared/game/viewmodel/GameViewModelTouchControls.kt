@@ -108,11 +108,6 @@ class GameViewModelTouchControls(
         screenOrientation.value = orientation
     }
 
-    fun isTouchControllerVisible(): Flow<Boolean> =
-        inputs
-            .getEnabledInputDevices()
-            .map { it.isEmpty() }
-
     fun getTouchControllerConfig(): Flow<ControllerConfig> =
         inputs
             .getControllerConfigState()
@@ -121,7 +116,8 @@ class GameViewModelTouchControls(
             .distinctUntilChanged()
 
     fun handleVirtualInputEvent(events: List<InputEvent>) {
-        events.filterIsInstance<InputEvent.Button>()
+        events
+            .filterIsInstance<InputEvent.Button>()
             .filter { it.id == KeyEvent.KEYCODE_BUTTON_MODE }
             .forEach { onMenuPressed(it.pressed) }
 
@@ -193,11 +189,17 @@ class GameViewModelTouchControls(
         sendPadKey(event.id, event.pressed)
     }
 
-    internal fun graphicInput(code: Int, pressed: Boolean) {
+    internal fun graphicInput(
+        code: Int,
+        pressed: Boolean,
+    ) {
         if (code == KeyEvent.KEYCODE_BUTTON_MODE) onMenuPressed(pressed) else sendPadKey(code, pressed)
     }
 
-    private fun sendPadKey(code: Int, pressed: Boolean) {
+    private fun sendPadKey(
+        code: Int,
+        pressed: Boolean,
+    ) {
         val action = if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
         if (pressed) heldButtons.add(code) else heldButtons.remove(code)
         LibretroDroidSession.sendKeyEvent(action, code, touchPort.value)
@@ -210,7 +212,12 @@ class GameViewModelTouchControls(
     ) {
         when (id) {
             ComposeTouchLayouts.MOTION_SOURCE_DPAD -> {
-                LibretroDroidSession.sendMotionEvent(LibretroDroidSession.MOTION_SOURCE_DPAD, xAxis, yAxis, touchPort.value)
+                LibretroDroidSession.sendMotionEvent(
+                    LibretroDroidSession.MOTION_SOURCE_DPAD,
+                    xAxis,
+                    yAxis,
+                    touchPort.value,
+                )
             }
 
             ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK -> {

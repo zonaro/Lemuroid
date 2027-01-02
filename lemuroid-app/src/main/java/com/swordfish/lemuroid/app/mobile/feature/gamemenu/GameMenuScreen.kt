@@ -16,7 +16,7 @@ fun GameMenuScreen(content: @Composable () -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .restoreFocusOnEnter()
-                    .focusGroup()
+                    .focusGroup(),
         ) {
             content()
         }

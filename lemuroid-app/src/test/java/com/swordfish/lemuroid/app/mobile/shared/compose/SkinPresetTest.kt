@@ -25,6 +25,8 @@ class SkinPresetTest {
             json.replace("\"version\":1", "\"version\":2"),
             json + " ".repeat(16384),
             "{}",
-        )) assertTrue(runCatching { SkinPreset.read(invalid.byteInputStream()) }.isFailure)
+        )) {
+            assertTrue(runCatching { SkinPreset.read(invalid.byteInputStream()) }.isFailure)
+        }
     }
 }

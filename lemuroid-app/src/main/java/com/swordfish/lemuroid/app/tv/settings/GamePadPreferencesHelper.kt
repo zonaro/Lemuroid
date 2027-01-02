@@ -118,13 +118,15 @@ class GamePadPreferencesHelper(
             .forEach { category.addPreference(it) }
 
         if (InputDeviceManager.hasAnalogStick(inputDevice)) {
-            category.addPreference(SwitchPreference(context).apply {
-                key = InputDeviceManager.computeAnalogDiagonalBoostPreference(inputDevice)
-                setTitle(R.string.settings_gamepad_analog_diagonal_boost)
-                setSummary(R.string.settings_gamepad_analog_diagonal_boost_summary)
-                setDefaultValue(false)
-                isIconSpaceReserved = false
-            })
+            category.addPreference(
+                SwitchPreference(context).apply {
+                    key = InputDeviceManager.computeAnalogDiagonalBoostPreference(inputDevice)
+                    setTitle(R.string.settings_gamepad_analog_diagonal_boost)
+                    setSummary(R.string.settings_gamepad_analog_diagonal_boost_summary)
+                    setDefaultValue(false)
+                    isIconSpaceReserved = false
+                },
+            )
         }
     }
 

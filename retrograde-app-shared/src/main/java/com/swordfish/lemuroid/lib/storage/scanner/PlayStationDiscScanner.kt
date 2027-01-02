@@ -14,12 +14,16 @@ internal object PlayStationDiscScanner {
     private val bootEntry = Regex("(?im)^\\s*(BOOT2?)\\s*=\\s*cdrom\\d*:\\\\\\s*([^;\\r\\n\\s]+)")
     private val serial = Regex("([A-Z]{4})[_-]?(\\d{3})\\.?(\\d{2})", RegexOption.IGNORE_CASE)
 
-    fun extractInfo(header: ByteArray, stream: InputStream): SerialScanner.DiskInfo? {
-        val layout = when {
-            header.matchesAt(0x8001, "CD001") -> Layout(SECTOR_SIZE, 0)
-            header.matchesAt(0x9319, "CD001") -> Layout(RAW_SECTOR_SIZE, 24)
-            else -> return null
-        }
+    fun extractInfo(
+        header: ByteArray,
+        stream: InputStream,
+    ): SerialScanner.DiskInfo? {
+        val layout =
+            when {
+                header.matchesAt(0x8001, "CD001") -> Layout(SECTOR_SIZE, 0)
+                header.matchesAt(0x9319, "CD001") -> Layout(RAW_SECTOR_SIZE, 24)
+                else -> return null
+            }
         val pvd = 16 * layout.sectorSize + layout.dataOffset
         val rootOffset = header.uint32(pvd + 158) * SECTOR_SIZE
         val rootSize = header.uint32(pvd + 166)
@@ -59,12 +63,21 @@ internal object PlayStationDiscScanner {
         return SerialScanner.DiskInfo(gameSerial, system)
     }
 
-    private data class Layout(val sectorSize: Int, val dataOffset: Int)
+    private data class Layout(
+        val sectorSize: Int,
+        val dataOffset: Int,
+    )
 
-    private class SectorReader(private val stream: InputStream, private val layout: Layout) {
+    private class SectorReader(
+        private val stream: InputStream,
+        private val layout: Layout,
+    ) {
         private var position = 0L
 
-        fun read(logicalOffset: Long, size: Int): ByteArray? {
+        fun read(
+            logicalOffset: Long,
+            size: Int,
+        ): ByteArray? {
             if (logicalOffset < 0 || size < 0 || logicalOffset + size > MAX_OFFSET) return null
             val result = ByteArray(size)
             var copied = 0
@@ -100,8 +113,12 @@ internal object PlayStationDiscScanner {
         }
     }
 
-    private fun ByteArray.matchesAt(offset: Int, text: String): Boolean =
-        offset >= 0 && offset + text.length <= size &&
+    private fun ByteArray.matchesAt(
+        offset: Int,
+        text: String,
+    ): Boolean =
+        offset >= 0 &&
+            offset + text.length <= size &&
             text.toByteArray(Charsets.US_ASCII).indices.all { this[offset + it] == text[it].code.toByte() }
 
     private fun ByteArray.uint32(offset: Int): Long {

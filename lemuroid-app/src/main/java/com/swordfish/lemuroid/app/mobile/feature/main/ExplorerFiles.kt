@@ -3,23 +3,40 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import java.io.*
-import java.security.MessageDigest
-import java.util.zip.*
 import kotlinx.coroutines.ensureActive
+import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlin.coroutines.coroutineContext
 
-internal fun decodeStream(source: InputStream, ext: String): InputStream = when (ext) {
-    "tar" -> source
-    "gz", "gzip", "tgz" -> GZIPInputStream(source)
-    "xz", "txz" -> org.tukaani.xz.XZInputStream(source, 65536)
-    "bz2", "tbz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(source, true)
-    else -> error("Formato desconhecido")
-}
+internal fun decodeStream(
+    source: InputStream,
+    ext: String,
+): InputStream =
+    when (ext) {
+        "tar" -> source
+        "gz", "gzip", "tgz" -> GZIPInputStream(source)
+        "xz", "txz" -> org.tukaani.xz.XZInputStream(source, 65536)
+        "bz2", "tbz2" ->
+            org.apache.commons.compress.compressors.bzip2
+                .BZip2CompressorInputStream(source, true)
+        else -> error("Formato desconhecido")
+    }
 
 internal fun tarPath(entry: org.apache.commons.compress.archivers.tar.TarArchiveEntry): String? {
-    require(entry.isCheckSumOK && !entry.isSparse && !entry.isLink && !entry.isSymbolicLink &&
-        !entry.isBlockDevice && !entry.isCharacterDevice && !entry.isFIFO && (entry.isDirectory || entry.isFile)
+    require(
+        entry.isCheckSumOK &&
+            !entry.isSparse &&
+            !entry.isLink &&
+            !entry.isSymbolicLink &&
+            !entry.isBlockDevice &&
+            !entry.isCharacterDevice &&
+            !entry.isFIFO &&
+            (entry.isDirectory || entry.isFile),
     ) { "Tipo de entrada TAR inválido ou não suportado" }
     val name = entry.name.removePrefix("./")
     if (entry.isDirectory && name in listOf("", ".")) return null
@@ -39,10 +56,15 @@ internal data class ExplorerEntry(
 }
 
 internal fun validLeaf(name: String): Boolean =
-    name.isNotBlank() && name !in listOf(".", "..") && name.toByteArray().size <= 240 &&
+    name.isNotBlank() &&
+        name !in listOf(".", "..") &&
+        name.toByteArray().size <= 240 &&
         name.none { it == '/' || it == '\\' || it.code < 32 }
 
-internal fun availableName(name: String, existing: Set<String>): String {
+internal fun availableName(
+    name: String,
+    existing: Set<String>,
+): String {
     if (name.lowercase() !in existing) return name
     val index = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
     val stem = name.substring(0, index)
@@ -54,15 +76,29 @@ internal fun availableName(name: String, existing: Set<String>): String {
     error("Nomes demais em conflito")
 }
 
-internal class ExplorerFiles(private val resolver: ContentResolver) {
-    fun entry(doc: DocumentFile) = ExplorerEntry(
-        doc, doc.name ?: "Arquivo", doc.isDirectory, doc.length(), doc.lastModified(), doc.type ?: "application/octet-stream",
-    )
+internal class ExplorerFiles(
+    private val resolver: ContentResolver,
+) {
+    fun entry(doc: DocumentFile) =
+        ExplorerEntry(
+            doc,
+            doc.name ?: "Arquivo",
+            doc.isDirectory,
+            doc.length(),
+            doc.lastModified(),
+            doc.type ?: "application/octet-stream",
+        )
 
     fun input(file: DocumentFile) = requireNotNull(resolver.openInputStream(file.uri))
+
     fun output(file: DocumentFile) = requireNotNull(resolver.openOutputStream(file.uri, "w"))
 
-    fun create(parent: DocumentFile, name: String, folder: Boolean, mime: String = "application/octet-stream"): DocumentFile {
+    fun create(
+        parent: DocumentFile,
+        name: String,
+        folder: Boolean,
+        mime: String = "application/octet-stream",
+    ): DocumentFile {
         require(validLeaf(name)) { "Nome inválido" }
         check(parent.findFile(name) == null) { "Já existe $name" }
         if (parent.uri.scheme == "file") {
@@ -77,7 +113,10 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         }
     }
 
-    suspend fun digest(file: DocumentFile, algorithm: String = "SHA-256"): String {
+    suspend fun digest(
+        file: DocumentFile,
+        algorithm: String = "SHA-256",
+    ): String {
         val hash = MessageDigest.getInstance(algorithm)
         input(file).use { stream ->
             val buffer = ByteArray(65536)
@@ -96,9 +135,16 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
     suspend fun walk(roots: List<ExplorerEntry>): List<Pair<String, ExplorerEntry>> {
         val result = mutableListOf<Pair<String, ExplorerEntry>>()
         val visited = mutableSetOf<Uri>()
-        suspend fun visit(path: String, node: ExplorerEntry, depth: Int) {
+
+        suspend fun visit(
+            path: String,
+            node: ExplorerEntry,
+            depth: Int,
+        ) {
             coroutineContext.ensureActive()
-            require(depth <= 48 && result.size < 10000 && visited.add(node.uri)) { "Pasta muito grande, repetida ou cíclica" }
+            require(
+                depth <= 48 && result.size < 10000 && visited.add(node.uri),
+            ) { "Pasta muito grande, repetida ou cíclica" }
             result.add(path to node)
             if (node.folder) {
                 for (child in node.doc.listFiles()) {
@@ -111,7 +157,11 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         return result
     }
 
-    suspend fun transfer(items: List<ExplorerEntry>, destination: DocumentFile, move: Boolean) {
+    suspend fun transfer(
+        items: List<ExplorerEntry>,
+        destination: DocumentFile,
+        move: Boolean,
+    ) {
         require(!move || items.none { it.folder }) { "Para pastas, use Copiar" }
         val names = destination.listFiles().mapNotNull { it.name?.lowercase() }.toMutableSet()
         for (root in items) {
@@ -136,21 +186,22 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
                 check(made.uri != source.uri)
                 val hash = MessageDigest.getInstance("SHA-256")
                 try {
-                    val count = input(source.doc).use { stream ->
-                        output(made).use { out ->
-                            val buffer = ByteArray(65536)
-                            var total = 0L
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val n = stream.read(buffer)
-                                if (n < 0) break
-                                hash.update(buffer, 0, n)
-                                out.write(buffer, 0, n)
-                                total += n
+                    val count =
+                        input(source.doc).use { stream ->
+                            output(made).use { out ->
+                                val buffer = ByteArray(65536)
+                                var total = 0L
+                                while (true) {
+                                    coroutineContext.ensureActive()
+                                    val n = stream.read(buffer)
+                                    if (n < 0) break
+                                    hash.update(buffer, 0, n)
+                                    out.write(buffer, 0, n)
+                                    total += n
+                                }
+                                total
                             }
-                            total
                         }
-                    }
                     check(source.size <= 0 || count == source.size) { "Tamanho da origem alterado" }
                     val expected = hash.digest().joinToString("") { "%02x".format(it) }
                     check(expected == digest(made)) { "A cópia não pôde ser verificada" }
@@ -167,7 +218,11 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         }
     }
 
-    suspend fun zip(items: List<ExplorerEntry>, target: DocumentFile, name: String) {
+    suspend fun zip(
+        items: List<ExplorerEntry>,
+        target: DocumentFile,
+        name: String,
+    ) {
         val snapshot = walk(items)
         val archive = create(target, name, false, "application/zip")
         try {
@@ -186,7 +241,11 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         }
     }
 
-    suspend fun decompress(item: ExplorerEntry, parent: DocumentFile, name: String) {
+    suspend fun decompress(
+        item: ExplorerEntry,
+        parent: DocumentFile,
+        name: String,
+    ) {
         val target = create(parent, name, false)
         try {
             input(item.doc).buffered().use { source ->
@@ -212,14 +271,24 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         }
     }
 
-    suspend fun unzip(item: ExplorerEntry, parent: DocumentFile, name: String) {
+    suspend fun unzip(
+        item: ExplorerEntry,
+        parent: DocumentFile,
+        name: String,
+    ) {
         val root = create(parent, name, true)
         val dirs = mutableMapOf("" to root)
         val budget = ArchiveExtractionBudget()
         try {
             val bytes = ByteArray(65536)
             var entries = 0
-            suspend fun extract(stream: InputStream, path: String, size: Long, directory: Boolean) {
+
+            suspend fun extract(
+                stream: InputStream,
+                path: String,
+                size: Long,
+                directory: Boolean,
+            ) {
                 budget.register(path, size)
                 entries++
                 var current = root
@@ -252,20 +321,26 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
                     ZipInputStream(source).use { zip ->
                         while (true) {
                             val e = zip.nextEntry ?: break
-                            val path = requireNotNull(ArchiveEntryPathPolicy.normalizeEntryName(e.name)) { "Caminho ZIP inválido" }
+                            val path =
+                                requireNotNull(
+                                    ArchiveEntryPathPolicy.normalizeEntryName(e.name),
+                                ) { "Caminho ZIP inválido" }
                             extract(zip, path, e.size, e.isDirectory)
                             zip.closeEntry()
                         }
                     }
                 } else {
-                    org.apache.commons.compress.archivers.tar.TarArchiveInputStream(decodeStream(source, item.ext)).use { tar ->
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val e = tar.nextTarEntry ?: break
-                            val path = tarPath(e) ?: continue
-                            extract(tar, path, e.size, e.isDirectory)
+                    org.apache.commons.compress.archivers.tar
+                        .TarArchiveInputStream(
+                            decodeStream(source, item.ext),
+                        ).use { tar ->
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val e = tar.nextTarEntry ?: break
+                                val path = tarPath(e) ?: continue
+                                extract(tar, path, e.size, e.isDirectory)
+                            }
                         }
-                    }
                 }
                 check(entries > 0) { "Arquivo vazio ou inválido" }
             }

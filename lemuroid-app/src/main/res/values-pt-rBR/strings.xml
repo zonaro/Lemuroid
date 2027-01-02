@@ -71,8 +71,14 @@
     <string name="settings_save_sync_configure">Configurar %1$s</string>
     <string name="settings_save_sync_include_saves">Sincronizar saves no jogo</string>
     <string name="settings_save_sync_include_saves_description">%1$s no dispositivo</string>
+    <string name="settings_save_sync_srm_opt_in">Sincronizar saves .srm na pasta visível do Jolven</string>
+    <string name="settings_save_sync_srm_opt_in_description">Opcional. Apenas saves .sram criados pelo Jolven na pasta selecionada; conflitos e saves anteriores são preservados.</string>
     <string name="settings_save_sync_include_states">Status da sincronização</string>
     <string name="settings_save_sync_include_states_description">Mais conveniente, mas mais pesada e menos confiável. Escolha quais cores/sistemas você deseja sincronizar</string>
+    <string name="settings_title_ds_save_location">Localização dos saves de DS</string>
+    <string name="ds_save_location_names_default">Padrão (&lt;game&gt;.srm)</string>
+    <string name="ds_save_location_names_folder">Pasta separada de DS (nds/&lt;game&gt;.srm)</string>
+    <string name="ds_save_location_names_dsperate">Miyoo Flip / DSperate (dsperate/&lt;game&gt;.sav)</string>
     <string name="game_context_menu_add_to_favorites">Adicionar aos Favoritos</string>
     <string name="game_context_menu_remove_from_favorites">Remover dos favoritos</string>
     <string name="game_context_menu_resume">Continuar</string>

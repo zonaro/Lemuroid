@@ -4,7 +4,12 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-data class FileItem(val path: String, val name: String, val isDirectory: Boolean, val lastModified: Long)
+data class FileItem(
+    val path: String,
+    val name: String,
+    val isDirectory: Boolean,
+    val lastModified: Long,
+)
 
 data class BatchRenameOptions(
     val template: String,
@@ -32,59 +37,70 @@ data class BatchRenamePreview(
 }
 
 object BatchRenameEngine {
-
     private val tokenPattern = Regex("\\{([A-Za-z][A-Za-z0-9]*|\\d+)}")
 
-    fun preview(items: List<FileItem>, options: BatchRenameOptions): BatchRenamePreview {
+    fun preview(
+        items: List<FileItem>,
+        options: BatchRenameOptions,
+    ): BatchRenamePreview {
         if (items.isEmpty()) return BatchRenamePreview(emptyList())
 
-        val regex = if (options.regex.isBlank()) {
-            null
-        } else {
-            try {
-                Regex(options.regex)
-            } catch (_: IllegalArgumentException) {
-                return BatchRenamePreview(items.map { item ->
-                    previewError(item, "Invalid regular expression")
-                })
-            }
-        }
-        val dateFormatter = try {
-            SimpleDateFormat(options.datePattern, Locale.ROOT)
-        } catch (_: IllegalArgumentException) {
-            return BatchRenamePreview(items.map { item ->
-                previewError(item, "Invalid date pattern")
-            })
-        }
-
-        val previews = items.mapIndexed { index, item ->
-            val match = regex?.find(item.name)
-            if (regex != null && match == null) {
-                previewError(item, "Pattern does not match ${item.name}")
+        val regex =
+            if (options.regex.isBlank()) {
+                null
             } else {
-                val result = expandTemplate(item, options, index, match, dateFormatter)
-                result.fold(
-                    onSuccess = { name ->
-                        val validation = validateName(name)
-                        if (validation == null) {
-                            BatchRenamePreviewItem(item, name, siblingPath(item.path, name))
-                        } else {
-                            previewError(item, validation)
-                        }
+                try {
+                    Regex(options.regex)
+                } catch (_: IllegalArgumentException) {
+                    return BatchRenamePreview(
+                        items.map { item ->
+                            previewError(item, "Invalid regular expression")
+                        },
+                    )
+                }
+            }
+        val dateFormatter =
+            try {
+                SimpleDateFormat(options.datePattern, Locale.ROOT)
+            } catch (_: IllegalArgumentException) {
+                return BatchRenamePreview(
+                    items.map { item ->
+                        previewError(item, "Invalid date pattern")
                     },
-                    onFailure = { error -> previewError(item, error.message ?: "Unable to build name") },
                 )
             }
-        }.toMutableList()
 
-        val duplicateTargets = previews
-            .filter { it.error == null }
-            .groupBy { it.targetPath.lowercase(Locale.ROOT) }
-            .values
-            .filter { group -> group.size > 1 }
-            .flatten()
-            .map { it.item.path }
-            .toSet()
+        val previews =
+            items
+                .mapIndexed { index, item ->
+                    val match = regex?.find(item.name)
+                    if (regex != null && match == null) {
+                        previewError(item, "Pattern does not match ${item.name}")
+                    } else {
+                        val result = expandTemplate(item, options, index, match, dateFormatter)
+                        result.fold(
+                            onSuccess = { name ->
+                                val validation = validateName(name)
+                                if (validation == null) {
+                                    BatchRenamePreviewItem(item, name, siblingPath(item.path, name))
+                                } else {
+                                    previewError(item, validation)
+                                }
+                            },
+                            onFailure = { error -> previewError(item, error.message ?: "Unable to build name") },
+                        )
+                    }
+                }.toMutableList()
+
+        val duplicateTargets =
+            previews
+                .filter { it.error == null }
+                .groupBy { it.targetPath.lowercase(Locale.ROOT) }
+                .values
+                .filter { group -> group.size > 1 }
+                .flatten()
+                .map { it.item.path }
+                .toSet()
         if (duplicateTargets.isNotEmpty()) {
             previews.replaceAll { item ->
                 if (item.item.path in duplicateTargets && item.error == null) {
@@ -97,7 +113,10 @@ object BatchRenameEngine {
         return BatchRenamePreview(previews)
     }
 
-    fun siblingPath(path: String, name: String): String {
+    fun siblingPath(
+        path: String,
+        name: String,
+    ): String {
         val separator = path.lastIndexOfAny(charArrayOf('/', '\\'))
         return if (separator < 0) name else path.substring(0, separator + 1) + name
     }
@@ -108,46 +127,60 @@ object BatchRenameEngine {
         index: Int,
         match: MatchResult?,
         dateFormatter: SimpleDateFormat,
-    ): Result<String> = runCatching {
-        tokenPattern.replace(options.template) { token ->
-            val key = token.groupValues[1].lowercase(Locale.ROOT)
-            when (key) {
-                "name" -> item.baseName()
-                "ext", "extension" -> item.extensionWithDot()
-                    .let { extension -> if (key == "ext") extension else extension.removePrefix(".") }
-                "parent" -> parentName(item.path)
-                "counter" -> (options.counterStart + index).toString().padStart(options.counterPadding.coerceAtLeast(0), '0')
-                "date" -> formatDate(item, dateFormatter)
-                else -> if (key.startsWith("group") && key.removePrefix("group").toIntOrNull() != null) {
-                    val group = key.removePrefix("group").toInt()
-                    match?.groups?.get(group)?.value
-                        ?: throw IllegalArgumentException("Missing regex group $group")
-                } else if (key.toIntOrNull() != null) {
-                    val group = key.toInt()
-                    match?.groups?.get(group)?.value
-                        ?: throw IllegalArgumentException("Missing regex group $group")
-                } else {
-                    throw IllegalArgumentException("Unknown token {$key}")
+    ): Result<String> =
+        runCatching {
+            tokenPattern.replace(options.template) { token ->
+                val key = token.groupValues[1].lowercase(Locale.ROOT)
+                when (key) {
+                    "name" -> item.baseName()
+                    "ext", "extension" ->
+                        item
+                            .extensionWithDot()
+                            .let { extension -> if (key == "ext") extension else extension.removePrefix(".") }
+                    "parent" -> parentName(item.path)
+                    "counter" ->
+                        (options.counterStart + index).toString().padStart(
+                            options.counterPadding.coerceAtLeast(0),
+                            '0',
+                        )
+                    "date" -> formatDate(item, dateFormatter)
+                    else ->
+                        if (key.startsWith("group") && key.removePrefix("group").toIntOrNull() != null) {
+                            val group = key.removePrefix("group").toInt()
+                            match?.groups?.get(group)?.value
+                                ?: throw IllegalArgumentException("Missing regex group $group")
+                        } else if (key.toIntOrNull() != null) {
+                            val group = key.toInt()
+                            match?.groups?.get(group)?.value
+                                ?: throw IllegalArgumentException("Missing regex group $group")
+                        } else {
+                            throw IllegalArgumentException("Unknown token {$key}")
+                        }
                 }
             }
         }
-    }
 
-    private fun formatDate(item: FileItem, formatter: SimpleDateFormat): String {
+    private fun formatDate(
+        item: FileItem,
+        formatter: SimpleDateFormat,
+    ): String {
         val timestamp = item.lastModified.takeIf { it > 0 } ?: System.currentTimeMillis()
         return formatter.format(java.util.Date(timestamp))
     }
 
-    private fun validateName(name: String): String? = when {
-        name.isBlank() -> "Generated name is blank"
-        name == "." || name == ".." -> "Generated name is reserved"
-        name.any { it == '/' || it == '\\' } -> "Generated name must not contain a path separator"
-        name.any { it.code < 0x20 } -> "Generated name contains a control character"
-        else -> null
-    }
+    private fun validateName(name: String): String? =
+        when {
+            name.isBlank() -> "Generated name is blank"
+            name == "." || name == ".." -> "Generated name is reserved"
+            name.any { it == '/' || it == '\\' } -> "Generated name must not contain a path separator"
+            name.any { it.code < 0x20 } -> "Generated name contains a control character"
+            else -> null
+        }
 
-    private fun previewError(item: FileItem, error: String): BatchRenamePreviewItem =
-        BatchRenamePreviewItem(item, item.name, item.path, error)
+    private fun previewError(
+        item: FileItem,
+        error: String,
+    ): BatchRenamePreviewItem = BatchRenamePreviewItem(item, item.name, item.path, error)
 
     private fun FileItem.baseName(): String {
         val extension = extensionWithDot()

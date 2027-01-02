@@ -182,7 +182,11 @@ private fun FileInputStream.gzipUncompressedSize(): Long {
 
 private fun OutputStream.makeNonClosable(): OutputStream =
     object : FilterOutputStream(this) {
-        override fun write(bytes: ByteArray, offset: Int, length: Int) = out.write(bytes, offset, length)
+        override fun write(
+            bytes: ByteArray,
+            offset: Int,
+            length: Int,
+        ) = out.write(bytes, offset, length)
 
         override fun close() = flush()
     }
@@ -200,6 +204,6 @@ fun File.readCommittedSave(): ByteArray? =
     try {
         AtomicFile(this).openRead().use { it.readBytes() }.takeIf { it.isNotEmpty() }
     } catch (error: java.io.FileNotFoundException) {
-        if (exists() || File("${path}.bak").exists()) throw error
+        if (exists() || File("$path.bak").exists()) throw error
         null
     }

@@ -24,12 +24,14 @@ internal object GameSessionConfig {
         settings: SettingsManager,
         requestedVideo: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings,
     ): SessionConfig {
-        com.swordfish.lemuroid.lib.game.LocalCable.clearSession()
+        com.swordfish.lemuroid.lib.game.LocalCable
+            .clearSession()
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val video = requestedVideo.resolve(
-            activityManager.isLowRamDevice,
-            activityManager.deviceConfigurationInfo.reqGlEsVersion ushr 16,
-        )
+        val video =
+            requestedVideo.resolve(
+                activityManager.isLowRamDevice,
+                activityManager.deviceConfigurationInfo.reqGlEsVersion ushr 16,
+            )
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val hasMicrophonePermission =
             ContextCompat.checkSelfPermission(
@@ -41,11 +43,22 @@ internal object GameSessionConfig {
             coreFilePath = gameData.coreLibrary,
             game =
                 when (val files = gameData.gameFiles) {
-                    is RomFiles.Standard -> if (systemCoreConfig.coreID == com.swordfish.lemuroid.lib.library.CoreID.TGBDUAL) {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            SessionConfig.GameSource.Bytes(com.swordfish.lemuroid.lib.game.LocalCable.pack(context, gameData.game, files.files.first()))
+                    is RomFiles.Standard ->
+                        if (systemCoreConfig.coreID ==
+                            com.swordfish.lemuroid.lib.library.CoreID.TGBDUAL
+                        ) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                SessionConfig.GameSource.Bytes(
+                                    com.swordfish.lemuroid.lib.game.LocalCable.pack(
+                                        context,
+                                        gameData.game,
+                                        files.files.first(),
+                                    ),
+                                )
+                            }
+                        } else {
+                            SessionConfig.GameSource.Path(files.files.first().absolutePath)
                         }
-                    } else SessionConfig.GameSource.Path(files.files.first().absolutePath)
                     is RomFiles.Virtual ->
                         SessionConfig.GameSource.VirtualFiles(
                             files.files.map { VirtualFile(it.filePath, it.fd) },

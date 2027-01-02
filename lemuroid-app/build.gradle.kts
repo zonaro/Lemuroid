@@ -1,10 +1,10 @@
 import buildlogic.calculateSha256
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import org.gradle.api.provider.ValueSource
-import org.gradle.api.provider.ValueSourceParameters
 
 plugins {
     id("com.android.application")
@@ -21,10 +21,12 @@ abstract class JolvenBuildMinute : ValueSource<Long, ValueSourceParameters.None>
     override fun obtain(): Long = Instant.now().epochSecond / 60L
 }
 
-val jolvenMinute = providers.gradleProperty("jolvenMinute")
-    .map { it.toLong() }
-    .orElse(providers.of(JolvenBuildMinute::class.java) {})
-    .get()
+val jolvenMinute =
+    providers
+        .gradleProperty("jolvenMinute")
+        .map { it.toLong() }
+        .orElse(providers.of(JolvenBuildMinute::class.java) {})
+        .get()
 
 android {
     sourceSets.getByName("main").assets.srcDir(rootProject.file("site/guia"))
@@ -42,9 +44,11 @@ android {
             ndk { abiFilters += setOf("armeabi-v7a", "x86") }
         }
         versionCode = Math.toIntExact(jolvenMinute)
-        versionName = DateTimeFormatter.ofPattern("yy.MMdd.HHmm", Locale.ROOT)
-            .withZone(ZoneId.of("America/Sao_Paulo"))
-            .format(Instant.ofEpochSecond(jolvenMinute * 60L))
+        versionName =
+            DateTimeFormatter
+                .ofPattern("yy.MMdd.HHmm", Locale.ROOT)
+                .withZone(ZoneId.of("America/Sao_Paulo"))
+                .format(Instant.ofEpochSecond(jolvenMinute * 60L))
         applicationId = "br.com.redclaw.jolven"
     }
     flavorDimensions += listOf("opensource", "cores")
@@ -162,6 +166,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 
     implementation(project(":retrograde-util"))
+    implementation(project(":remote-play"))
     implementation(project(":retrograde-app-shared"))
     implementation(project(":lemuroid-metadata-libretro-db"))
     implementation(project(":lemuroid-touchinput"))

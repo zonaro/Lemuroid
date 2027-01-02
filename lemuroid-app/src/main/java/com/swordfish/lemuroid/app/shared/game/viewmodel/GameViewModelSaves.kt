@@ -94,7 +94,11 @@ class GameViewModelSaves(
             true,
             snapshot.autoSave != null,
         )
-        savesManager.setSaveRAM(com.swordfish.lemuroid.lib.game.LocalCable.saveGame(appContext, game, systemCoreConfig.coreID), snapshot.sram)
+        savesManager.setSaveRAM(
+            com.swordfish.lemuroid.lib.game.LocalCable
+                .saveGame(appContext, game, systemCoreConfig.coreID),
+            snapshot.sram,
+        )
         snapshot.autoSave?.let { statesManager.setAutoSave(game, systemCoreConfig.coreID, it) }
     }
 

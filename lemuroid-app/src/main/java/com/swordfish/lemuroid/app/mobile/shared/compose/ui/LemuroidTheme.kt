@@ -2,10 +2,6 @@ package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
 import android.content.SharedPreferences
 import android.os.Build
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.material3.LocalRippleThemeConfiguration
@@ -17,6 +13,10 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.swordfish.lemuroid.app.utils.android.compose.CenterFocusedItemSpec
 
@@ -107,9 +107,10 @@ fun LemuroidTheme(
     val prefs = LocalContext.current.getSharedPreferences("frontend", 0)
     val accent = remember(prefs) { mutableStateOf(prefs.getInt("accent", 0)) }
     DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { source, key ->
-            if (key == "accent" || key == null) accent.value = source.getInt("accent", 0)
-        }
+        val listener =
+            SharedPreferences.OnSharedPreferenceChangeListener { source, key ->
+                if (key == "accent" || key == null) accent.value = source.getInt("accent", 0)
+            }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
@@ -122,23 +123,36 @@ fun LemuroidTheme(
             else -> LightColorScheme
         }
 
-    val (base, bright, deep) = when (accent.value) {
-        1 -> Triple(Color(0xFF1D4ED8), Color(0xFF93C5FD), Color(0xFF1E40AF))
-        2 -> Triple(Color(0xFF047857), Color(0xFF6EE7B7), Color(0xFF065F46))
-        3 -> Triple(Color(0xFFBE185D), Color(0xFFF9A8D4), Color(0xFF9D174D))
-        else -> Triple(Color(0xFF7C3AED), Color(0xFFA78BFA), Color(0xFF6D28D9))
-    }
+    val (base, bright, deep) =
+        when (accent.value) {
+            1 -> Triple(Color(0xFF1D4ED8), Color(0xFF93C5FD), Color(0xFF1E40AF))
+            2 -> Triple(Color(0xFF047857), Color(0xFF6EE7B7), Color(0xFF065F46))
+            3 -> Triple(Color(0xFFBE185D), Color(0xFFF9A8D4), Color(0xFF9D174D))
+            else -> Triple(Color(0xFF7C3AED), Color(0xFFA78BFA), Color(0xFF6D28D9))
+        }
     val highlight = if (darkTheme) bright else base
     val ink = if (darkTheme) Color(0xFF10101A) else Color.White
-    val scheme = if (dynamicColor) colors else colors.copy(
-        primary = highlight, onPrimary = ink,
-        primaryContainer = deep, onPrimaryContainer = Color.White,
-        secondary = highlight, onSecondary = ink,
-        secondaryContainer = deep, onSecondaryContainer = Color.White,
-        tertiary = highlight, onTertiary = ink,
-        tertiaryContainer = deep, onTertiaryContainer = Color.White,
-        surfaceTint = highlight, inversePrimary = if (darkTheme) base else bright,
-    )
+    val scheme =
+        if (dynamicColor) {
+            colors
+        } else {
+            colors.copy(
+                primary = highlight,
+                onPrimary = ink,
+                primaryContainer = deep,
+                onPrimaryContainer = Color.White,
+                secondary = highlight,
+                onSecondary = ink,
+                secondaryContainer = deep,
+                onSecondaryContainer = Color.White,
+                tertiary = highlight,
+                onTertiary = ink,
+                tertiaryContainer = deep,
+                onTertiaryContainer = Color.White,
+                surfaceTint = highlight,
+                inversePrimary = if (darkTheme) base else bright,
+            )
+        }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingRippleThemeConfiguration,

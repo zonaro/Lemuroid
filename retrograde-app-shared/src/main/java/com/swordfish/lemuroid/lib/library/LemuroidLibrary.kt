@@ -19,11 +19,15 @@
 
 package com.swordfish.lemuroid.lib.library
 
+import android.content.Context
 import android.net.Uri
 import com.swordfish.lemuroid.common.coroutines.batchWithSizeAndTime
 import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
+import com.swordfish.lemuroid.lib.library.covers.FolderArtworkScanner
+import com.swordfish.lemuroid.lib.library.covers.Pico8ArtScanner
+import com.swordfish.lemuroid.lib.library.covers.pico8CoverForUpdate
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -40,18 +44,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LemuroidLibrary(
+    private val context: Context,
     private val retrogradedb: RetrogradeDatabase,
     private val storageProviderRegistry: Lazy<StorageProviderRegistry>,
     private val gameMetadataProvider: Lazy<GameMetadataProvider>,
@@ -84,12 +89,16 @@ class LemuroidLibrary(
                 return@flow
             }
 
+            FolderArtworkScanner.invalidate()
             val executionTime = System.currentTimeMillis() - startedAtMs
             Timber.i("Library indexing completed in: $executionTime ms")
         }
 
     @OptIn(FlowPreview::class)
-    private fun indexProviders(startedAtMs: Long, scanned: MutableSet<String>): Flow<IndexProgress> {
+    private fun indexProviders(
+        startedAtMs: Long,
+        scanned: MutableSet<String>,
+    ): Flow<IndexProgress> {
         val gameMetadata = gameMetadataProvider.get()
         val enabledProviders = storageProviderRegistry.get().enabledProviders
         return enabledProviders
@@ -106,8 +115,13 @@ class LemuroidLibrary(
     ): Flow<IndexProgress> =
         provider
             .listBaseStorageFiles()
-            .onEach { files -> files.firstOrNull()?.uri?.scheme?.let { scanned.add(it) } }
-            .flatMapConcat { StorageFilesMerger.mergeDataFiles(provider, it).asFlow() }
+            .onEach { files ->
+                files
+                    .firstOrNull()
+                    ?.uri
+                    ?.scheme
+                    ?.let { scanned.add(it) }
+            }.flatMapConcat { StorageFilesMerger.mergeDataFiles(provider, it).asFlow() }
             .batchWithSizeAndTime(MAX_BUFFER_SIZE, MAX_TIME)
             .flatMapMerge { processBatch(it, provider, startedAtMs, gameMetadata) }
 
@@ -164,13 +178,20 @@ class LemuroidLibrary(
     ) {
         val updatedGames =
             entries
-                .map { it.game.copy(lastIndexedAt = startedAtMs) }
+                .map { entry -> refreshPico8Cover(entry.game).copy(lastIndexedAt = startedAtMs) }
 
         updatedGames
             .forEach { Timber.d("Updating game: $it") }
 
         retrogradedb.gameDao().update(updatedGames)
     }
+
+    private fun refreshPico8Cover(game: Game): Game =
+        pico8CoverForUpdate(
+            game,
+            hasCustomCover = { CustomCoverManager.isCustomCoverUri(game.coverFrontUrl, context) },
+            labelCover = { FolderArtworkScanner.find(context, game).cover },
+        ) ?: game
 
     private fun updateDataFiles(
         entries: List<ScanEntry.GameFile>,
@@ -282,7 +303,10 @@ class LemuroidLibrary(
         runCatching { provider.getStorageFile(baseStorageFile) }
             .getOrNull()
 
-    private fun cleanUp(startedAtMs: Long, scanned: Set<String>) {
+    private fun cleanUp(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         kotlin.runCatching {
             if (scanned.any { it != "smb" }) removeDeletedBios(startedAtMs)
         }
@@ -298,10 +322,11 @@ class LemuroidLibrary(
         biosManager.deleteBiosBefore(startedAtMs)
     }
 
-    private fun sortedFilesForScanning(groupedStorageFile: GroupedStorageFiles): List<BaseStorageFile> =
-        groupedStorageFile.dataFiles.sortedBy {
-            it.name
-        } + listOf(groupedStorageFile.primaryFile)
+    private fun sortedFilesForScanning(groupedStorageFile: GroupedStorageFiles): List<BaseStorageFile> {
+        val primary = groupedStorageFile.primaryFile
+        if (Pico8ArtScanner.isPico8Cart(primary.name)) return listOf(primary)
+        return groupedStorageFile.dataFiles.sortedBy { it.name } + primary
+    }
 
     private fun convertGameMetadataToGame(
         groupedStorageFile: GroupedStorageFiles,
@@ -322,28 +347,54 @@ class LemuroidLibrary(
                 storageFile.name
             }
 
-        return Game(
-            fileName = fileName,
-            fileUri = groupedStorageFile.primaryFile.uri.toString(),
-            title = gameMetadata.name ?: groupedStorageFile.primaryFile.name,
-            systemId = gameSystem.id.dbname,
-            developer = gameMetadata.developer,
-            coverFrontUrl = gameMetadata.thumbnail,
-            lastIndexedAt = lastIndexedAt,
+        val game =
+            Game(
+                fileName = fileName,
+                fileUri = groupedStorageFile.primaryFile.uri.toString(),
+                title = gameMetadata.name ?: groupedStorageFile.primaryFile.name,
+                systemId = gameSystem.id.dbname,
+                developer = gameMetadata.developer,
+                coverFrontUrl = gameMetadata.thumbnail,
+                lastIndexedAt = lastIndexedAt,
+            )
+        // Folder artwork is explicit art supplied alongside the game; for newly indexed games it
+        // takes precedence over generic DB thumbnails. Existing games keep their manual edits.
+        return game.copy(
+            coverFrontUrl = FolderArtworkScanner.find(context, game).cover ?: game.coverFrontUrl,
         )
     }
 
-    private fun removeDeletedDataFiles(startedAtMs: Long, scanned: Set<String>) {
+    private fun removeDeletedDataFiles(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         Timber.d("Deleting data files from db before: $startedAtMs")
-        val dataFiles = retrogradedb.dataFileDao().selectByLastIndexedAtLessThan(startedAtMs)
-            .filter { android.net.Uri.parse(it.fileUri).scheme in scanned }
+        val dataFiles =
+            retrogradedb
+                .dataFileDao()
+                .selectByLastIndexedAtLessThan(startedAtMs)
+                .filter {
+                    android.net.Uri
+                        .parse(it.fileUri)
+                        .scheme in scanned
+                }
         retrogradedb.dataFileDao().delete(dataFiles)
     }
 
-    private fun removeDeletedGames(startedAtMs: Long, scanned: Set<String>) {
+    private fun removeDeletedGames(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         Timber.d("Deleting games from db before: $startedAtMs")
-        val games = retrogradedb.gameDao().selectByLastIndexedAtLessThan(startedAtMs)
-            .filter { android.net.Uri.parse(it.fileUri).scheme in scanned }
+        val games =
+            retrogradedb
+                .gameDao()
+                .selectByLastIndexedAtLessThan(startedAtMs)
+                .filter {
+                    android.net.Uri
+                        .parse(it.fileUri)
+                        .scheme in scanned
+                }
 
         // Clean up custom cover files before removing the database rows
         customCoverManager.deleteCoversForGames(games)

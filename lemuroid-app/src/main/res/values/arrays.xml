@@ -15,4 +15,16 @@
         <item>8</item>
         <item>16</item>
     </string-array>
+
+    <string-array name="pref_key_ds_save_location_values">
+        <item>default</item>
+        <item>folder</item>
+        <item>dsperate</item>
+    </string-array>
+
+    <string-array name="pref_key_ds_save_location_display_names">
+        <item>@string/ds_save_location_names_default</item>
+        <item>@string/ds_save_location_names_folder</item>
+        <item>@string/ds_save_location_names_dsperate</item>
+    </string-array>
 </resources>

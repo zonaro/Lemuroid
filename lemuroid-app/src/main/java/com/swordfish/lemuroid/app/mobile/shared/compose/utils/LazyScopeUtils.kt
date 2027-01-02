@@ -46,4 +46,11 @@ fun LazyWeightedGridScope.games(
 
 fun <T : Any> LazyPagingItems<T>.getOrNull(index: Int): T? = if (index in 0 until itemCount) get(index) else null
 
-private fun <T : Any> LazyPagingItems<T>.peekOrNull(index: Int): T? = if (index in 0 until itemCount) peek(index) else null
+private fun <T : Any> LazyPagingItems<T>.peekOrNull(index: Int): T? =
+    if (index in
+        0 until itemCount
+    ) {
+        peek(index)
+    } else {
+        null
+    }

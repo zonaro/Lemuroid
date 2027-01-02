@@ -18,12 +18,16 @@ class GameInteractor(
     private val shortcutsGenerator: ShortcutsGenerator,
     private val gameLauncher: GameLauncher,
     private val onGameLaunched: () -> Unit = {},
+    private val librarySync: com.swordfish.lemuroid.lib.savesync.LibrarySyncController? = null,
 ) {
     fun tvHost() = activity.activity() as? com.swordfish.lemuroid.app.tv.main.MainTVActivity
 
     fun onGamePlay(game: Game) {
         if (!ensureNotBusy()) {
             return
+        }
+        librarySync?.let { controller ->
+            GlobalScope.launch { controller.markPlayed(game.key(), System.currentTimeMillis()) }
         }
         gameLauncher.launchGameAsync(activity.activity(), game, true, useLeanback, onGameLaunched)
     }
@@ -41,8 +45,11 @@ class GameInteractor(
     ) {
         GlobalScope.launch {
             retrogradeDb.gameDao().update(game.copy(isFavorite = isFavorite))
+            librarySync?.toggleFavorite(game.key(), isFavorite)
         }
     }
+
+    private fun Game.key() = "$systemId/$fileName"
 
     fun onCreateShortcut(game: Game) {
         GlobalScope.launch {

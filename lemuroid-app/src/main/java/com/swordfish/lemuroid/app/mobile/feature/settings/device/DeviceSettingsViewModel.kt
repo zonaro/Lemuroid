@@ -13,7 +13,6 @@ class DeviceSettingsViewModel(
     private val context: Context,
     private val detector: DeviceSettingsDetector,
 ) : ViewModel() {
-
     /** Se o dispositivo atual é um GPD XD Plus com CleanROM (sem root). */
     val isSupported: Boolean = detector.isGpdXdPlusCleanRom()
 
@@ -36,7 +35,10 @@ class DeviceSettingsViewModel(
     fun requestWriteSystemSettings(): Intent =
         Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))
 
-    fun toggle(key: String, expected: String): Boolean =
+    fun toggle(
+        key: String,
+        expected: String,
+    ): Boolean =
         writeSwitch(
             key,
             expected,

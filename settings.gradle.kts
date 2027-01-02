@@ -9,6 +9,7 @@ pluginManagement {
 
 include(
     ":retrograde-util",
+    ":remote-play",
     ":retrograde-app-shared",
     ":lemuroid-touchinput",
     ":lemuroid-app",

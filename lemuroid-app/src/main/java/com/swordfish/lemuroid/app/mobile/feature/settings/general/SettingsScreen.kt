@@ -1,7 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.general
 
 import android.net.Uri
-import com.swordfish.lemuroid.app.mobile.feature.main.showManual
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +22,9 @@ import androidx.navigation.NavController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.navigateToRoute
+import com.swordfish.lemuroid.app.mobile.feature.main.showManual
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.openCleanRom
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
@@ -36,8 +38,6 @@ import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 import com.swordfish.lemuroid.app.utils.android.stringListResource
-import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
-import com.swordfish.lemuroid.app.mobile.feature.settings.device.openCleanRom
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -83,12 +83,15 @@ private fun SettingsScreenContent(
     val manualContext = LocalContext.current
     val showSources = remember { mutableStateOf(false) }
     if (showSources.value) {
-        com.swordfish.lemuroid.app.mobile.feature.main.ProviderSettings { showSources.value = false }
+        com.swordfish.lemuroid.app.mobile.feature.main
+            .ProviderSettings { showSources.value = false }
     }
     LemuroidSettingsPage(modifier = modifier) {
         LemuroidSettingsGroup {
-            com.swordfish.lemuroid.app.mobile.feature.launcher.FrontendSelector()
-            com.swordfish.lemuroid.app.mobile.feature.main.FileAccessSettings()
+            com.swordfish.lemuroid.app.mobile.feature.launcher
+                .FrontendSelector()
+            com.swordfish.lemuroid.app.mobile.feature.main
+                .FileAccessSettings()
         }
         LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
@@ -379,7 +382,6 @@ private fun GeneralSettings() {
             title = { Text(text = stringResource(id = R.string.display_filter)) },
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
         )
-
     }
 }
 

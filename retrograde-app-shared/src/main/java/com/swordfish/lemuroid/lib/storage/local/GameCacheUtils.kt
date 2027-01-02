@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.storage.local
 
 import android.content.Context
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import java.io.File
@@ -36,9 +37,8 @@ object GameCacheUtils {
         return gamesCacheDir
     }
 
-    // Cartridge (spec 0013): no Dreamcast cada jogo tem a própria pasta. Muitos .gdi se chamam disc.gdi,
-    // com faixas track01.bin...; numa pasta só, o segundo jogo abriria os arquivos do primeiro.
-    private val systemsWithCachePerGame = setOf("dc")
+    // Relative track and cartridge names (track01.bin, main.lua) can recur across games.
+    private val systemsWithCachePerGame = setOf(SystemID.DREAMCAST.dbname, SystemID.PICO8.dbname)
 
     fun cachePath(
         folderName: String,

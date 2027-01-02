@@ -23,6 +23,7 @@ import com.swordfish.lemuroid.lib.injection.WorkerInjectorMap
 import com.swordfish.lemuroid.lib.injection.WorkerKey
 import com.swordfish.lemuroid.lib.library.findByName
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.storage.smb.SmbConfigStore
 import dagger.Binds
 import dagger.android.AndroidInjector
 import dagger.multibindings.IntoMap
@@ -85,7 +86,7 @@ class SaveSyncWork(
             flow {
                 emit(saveSyncManager.isSupported())
                 emit(saveSyncManager.isConfigured())
-                emit(settingsManager.syncSaves())
+                emit(settingsManager.syncSaves(default = !SmbConfigStore(applicationContext).saveSyncEnabled))
                 emit(shouldScheduleThisSync())
             }
 

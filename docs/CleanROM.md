@@ -17,7 +17,9 @@ O Android pode recusar escritas em chaves de fabricante mesmo com a autorizaçã
 
 ## Validação sem root
 
-O teste instrumentado roda dentro do processo do aplicativo e solicita o atalho com as permissões do Jolven. Uma abertura apenas pelo shell ADB não comprova esse acesso. O teste de recuperação usa uma pasta temporária. Não altera os saves do jogador nem grava ajustes do dispositivo.
+O teste instrumentado usa o contexto do Jolven para conferir a detecção, as leituras e o atalho nativo. Também confere a recusa de gravação sem permissão. A escrita com `WRITE_SETTINGS` concedida precisa ser testada pela interface do app. O teste de recuperação usa uma pasta temporária e preserva os saves do jogador.
+
+Na [verificação de 02/01/2027](Batch-2027-01-02.md#open-issues), o bloqueio de tela do GPD impediu a conferência visual do item e da tela dedicada ([#7](https://github.com/zonaro/Jolven/issues/7), [#16](https://github.com/zonaro/Jolven/issues/16)) e o teste de escrita autorizada com restauração do valor original ([#12](https://github.com/zonaro/Jolven/issues/12)).
 
 Em uma máquina com os pré-requisitos de compilação instalados e apenas o aparelho de teste conectado e autorizado, após compilar as bibliotecas nativas, execute
 

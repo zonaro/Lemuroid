@@ -1,14 +1,26 @@
 // From BetterCallShiv/AlphaLemuroid (GPL-3.0)
 package com.swordfish.lemuroid.lib.patch
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-sealed class IpsError(message: String) : Exception(message) {
-    class InvalidMagic(msg: String = "File does not start with IPS 'PATCH' header") : IpsError(msg)
-    class UnexpectedEof(msg: String = "Unexpected end of file before IPS 'EOF' marker") : IpsError(msg)
-    class CorruptedRecord(msg: String) : IpsError(msg)
-    class ExceedsMaxRomSize(msg: String = "Patch offset exceeds maximum allowed ROM size (64MB)") : IpsError(msg)
+sealed class IpsError(
+    message: String,
+) : Exception(message) {
+    class InvalidMagic(
+        msg: String = "File does not start with IPS 'PATCH' header",
+    ) : IpsError(msg)
+
+    class UnexpectedEof(
+        msg: String = "Unexpected end of file before IPS 'EOF' marker",
+    ) : IpsError(msg)
+
+    class CorruptedRecord(
+        msg: String,
+    ) : IpsError(msg)
+
+    class ExceedsMaxRomSize(
+        msg: String = "Patch offset exceeds maximum allowed ROM size (64MB)",
+    ) : IpsError(msg)
 }
 
 object IpsPatcher {
@@ -28,12 +40,18 @@ object IpsPatcher {
      * Applies a single ips patch from an inputstream onto a base ROM byte array
      * Returns a new bytearray containing the patched ROM
      */
-    fun applyPatch(baseRom: ByteArray, patchStream: InputStream): ByteArray {
+    fun applyPatch(
+        baseRom: ByteArray,
+        patchStream: InputStream,
+    ): ByteArray {
         val patchBytes = patchStream.readBytes()
         return applyPatch(baseRom, patchBytes)
     }
 
-    fun applyPatch(baseRom: ByteArray, patchBytes: ByteArray): ByteArray {
+    fun applyPatch(
+        baseRom: ByteArray,
+        patchBytes: ByteArray,
+    ): ByteArray {
         if (patchBytes.size < 8) {
             throw IpsError.InvalidMagic("Patch file too short (${patchBytes.size} bytes)")
         }
@@ -48,21 +66,24 @@ object IpsPatcher {
         var cursor = 5
 
         while (cursor + 3 <= patchBytes.size) {
-            val offset = ((patchBytes[cursor].toInt() and 0xFF) shl 16) or
+            val offset =
+                ((patchBytes[cursor].toInt() and 0xFF) shl 16) or
                     ((patchBytes[cursor + 1].toInt() and 0xFF) shl 8) or
                     (patchBytes[cursor + 2].toInt() and 0xFF)
             cursor += 3
             if (offset == EOF_OFFSET) {
                 if (cursor + 3 <= patchBytes.size) {
-                    val truncateSize = ((patchBytes[cursor].toInt() and 0xFF) shl 16) or
+                    val truncateSize =
+                        ((patchBytes[cursor].toInt() and 0xFF) shl 16) or
                             ((patchBytes[cursor + 1].toInt() and 0xFF) shl 8) or
                             (patchBytes[cursor + 2].toInt() and 0xFF)
                     if (truncateSize in 0..MAX_ROM_SIZE) {
-                        romBuffer = if (truncateSize <= romBuffer.size) {
-                            romBuffer.copyOf(truncateSize)
-                        } else {
-                            romBuffer.copyOf(truncateSize)
-                        }
+                        romBuffer =
+                            if (truncateSize <= romBuffer.size) {
+                                romBuffer.copyOf(truncateSize)
+                            } else {
+                                romBuffer.copyOf(truncateSize)
+                            }
                     }
                 }
                 return romBuffer
@@ -72,7 +93,8 @@ object IpsPatcher {
                 throw IpsError.UnexpectedEof("Premature end of file reading record length at offset $offset")
             }
 
-            val length = ((patchBytes[cursor].toInt() and 0xFF) shl 8) or
+            val length =
+                ((patchBytes[cursor].toInt() and 0xFF) shl 8) or
                     (patchBytes[cursor + 1].toInt() and 0xFF)
             cursor += 2
 
@@ -95,7 +117,8 @@ object IpsPatcher {
                 if (cursor + 3 > patchBytes.size) {
                     throw IpsError.UnexpectedEof("Truncated RLE record at offset $offset")
                 }
-                val rleLength = ((patchBytes[cursor].toInt() and 0xFF) shl 8) or
+                val rleLength =
+                    ((patchBytes[cursor].toInt() and 0xFF) shl 8) or
                         (patchBytes[cursor + 1].toInt() and 0xFF)
                 val value = patchBytes[cursor + 2]
                 cursor += 3
@@ -120,7 +143,10 @@ object IpsPatcher {
         throw IpsError.UnexpectedEof()
     }
 
-    fun applyPatches(baseRom: ByteArray, patches: List<ByteArray>): ByteArray {
+    fun applyPatches(
+        baseRom: ByteArray,
+        patches: List<ByteArray>,
+    ): ByteArray {
         var current = baseRom
         for (patch in patches) {
             current = applyPatch(current, patch)

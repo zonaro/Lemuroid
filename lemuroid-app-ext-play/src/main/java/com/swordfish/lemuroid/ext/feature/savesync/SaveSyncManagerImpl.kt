@@ -12,6 +12,7 @@ import com.swordfish.lemuroid.ext.R
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.SaveSyncManager.RemoteSave
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,7 +30,7 @@ import java.text.SimpleDateFormat
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
+) : SaveSyncManager {
     private var lastSyncTimestamp: Long by SharedPreferencesDelegates.LongDelegate(
         SharedPreferencesHelper.getSharedPreferences(appContext),
         appContext.getString(com.swordfish.lemuroid.lib.R.string.pref_key_last_save_sync),
@@ -43,12 +44,15 @@ class SaveSyncManagerImpl(
         val result = mutableListOf<RemoteSave>()
         var token: String? = null
         do {
-            val page = drive.files().list()
-                .setSpaces("appDataFolder")
-                .setQ("trashed = false and mimeType = 'application/x-binary'")
-                .setPageToken(token)
-                .setFields("nextPageToken,files(id,name,size,appProperties)")
-                .execute()
+            val page =
+                drive
+                    .files()
+                    .list()
+                    .setSpaces("appDataFolder")
+                    .setQ("trashed = false and mimeType = 'application/x-binary'")
+                    .setPageToken(token)
+                    .setFields("nextPageToken,files(id,name,size,appProperties)")
+                    .execute()
             for (file in page.files.orEmpty()) {
                 val path = file.appProperties?.get(GDRIVE_PROPERTY_LOCAL_PATH) ?: continue
                 result.add(RemoteSave(file.id, path, file.getSize() ?: 0L))
@@ -58,7 +62,10 @@ class SaveSyncManagerImpl(
         return result.sortedBy { it.name }
     }
 
-    override fun exportCloudSave(save: RemoteSave, output: java.io.OutputStream) {
+    override fun exportCloudSave(
+        save: RemoteSave,
+        output: java.io.OutputStream,
+    ) {
         requireNotNull(DriveFactory(appContext).create()).files().get(save.id).executeMediaAndDownloadTo(output)
     }
 

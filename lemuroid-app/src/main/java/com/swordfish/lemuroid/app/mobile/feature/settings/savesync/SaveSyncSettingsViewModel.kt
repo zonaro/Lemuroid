@@ -9,9 +9,13 @@ import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
+import com.swordfish.lemuroid.lib.storage.smb.SmbConfigStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SaveSyncSettingsViewModel(
     private val application: Application,
@@ -25,7 +29,10 @@ class SaveSyncSettingsViewModel(
             SaveSyncSettingsViewModel(application, saveSyncManager) as T
     }
 
-    val saveSyncInProgress = PendingOperationsMonitor(getContext()).anySaveOperationInProgress()
+    val saveSyncInProgress =
+        PendingOperationsMonitor(getContext())
+            .anySaveOperationInProgress()
+            .onEach { refresh() }
 
     data class State(
         val isConfigured: Boolean = false,
@@ -36,12 +43,20 @@ class SaveSyncSettingsViewModel(
         val coreVisibleNames: List<String> = emptyList(),
         val provider: String = "",
         val settingsActivity: Class<out Activity>? = null,
+        val smbLabel: String? = null,
+        val smbEnabled: Boolean = false,
     )
 
+    val smb = SmbConfigStore(getContext())
     val uiState = MutableStateFlow(State())
+    private var refreshJob: Job? = null
 
     fun refresh() {
-        viewModelScope.launch(Dispatchers.IO) { uiState.value = buildState() }
+        refreshJob?.cancel()
+        refreshJob =
+            viewModelScope.launch {
+                uiState.value = withContext(Dispatchers.IO) { buildState() }
+            }
     }
 
     private fun buildState(): State =
@@ -54,6 +69,8 @@ class SaveSyncSettingsViewModel(
             computeCoreVisibleNames(),
             saveSyncManager.getProvider(),
             saveSyncManager.getSettingsActivity(),
+            smb.saveSyncLabel,
+            smb.saveSyncEnabled,
         )
 
     private fun computeCoreNames(): List<String> = CoreID.values().map { it.coreName }

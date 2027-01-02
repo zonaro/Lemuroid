@@ -1,10 +1,12 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import org.junit.Assert.*
-import org.junit.Test
 
 class OverlayPackTest {
     private fun zip(vararg names: String): ByteArray {
@@ -27,16 +29,20 @@ class OverlayPackTest {
         assertEquals(2, OverlayZip.read(zip("demo/test.cfg", "demo/pad.png").inputStream()).size)
     }
 
-    private fun pages(button: String) = OverlayZip.pages(mapOf(
-        "demo/pad.cfg" to """overlays = 1
+    private fun pages(button: String) =
+        OverlayZip.pages(
+            mapOf(
+                "demo/pad.cfg" to
+                    """overlays = 1
 overlay0_overlay = "art.png"
 overlay0_descs = 2
 overlay0_desc0 = "$button"
 overlay0_desc1_normalized = true
 overlay0_desc1 = "l2|r2,0.75,0.4,rect,0.1,0.1"
 """.toByteArray(),
-        "demo/art.png" to byteArrayOf(),
-    )) { 200 to 100 }
+                "demo/art.png" to byteArrayOf(),
+            ),
+        ) { 200 to 100 }
 
     @Test
     fun supportsPixelsAndNormalizedHitboxes() {

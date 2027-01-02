@@ -25,7 +25,8 @@ class LemuroidAppViewModel(
 
     fun resetBottomSpace() {
         viewModelScope.launch {
-            sharedPreferences.get()
+            sharedPreferences
+                .get()
                 .edit { putInt(appContext.getString(R.string.pref_key_bottom_space), 0) }
         }
     }
@@ -35,7 +36,8 @@ class LemuroidAppViewModel(
 
     init {
         viewModelScope.launch {
-            sharedPreferences.getFlow()
+            sharedPreferences
+                .getFlow()
                 .getInt(appContext.getString(R.string.pref_key_bottom_space), 0)
                 .asFlow()
                 .collect { _bottomSpace.value = it.coerceIn(0, 500) }
